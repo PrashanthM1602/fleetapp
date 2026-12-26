@@ -33,7 +33,7 @@ It enables efficient management of vehicles, driver activities, inspections, and
 - 🔐 **Secure Authentication** – JWT-based login system  
 - 📊 **Analytics Dashboard** – Insights for better decision-making  
 - 🔄 **REST API Integration** – Smooth backend communication  
-- 📱 **Responsive Design** – Works across all devices  
+  
 
 ---
 
