@@ -11,828 +11,294 @@
 
     
 
-    <style>
-        /* Navbar Styling */
-
-        body {
-    margin: 0;
-    font-family: 'Segoe UI', sans-serif;                   
-    background: #f4f6f9; /* Light grey-blue background for a professional touch */
-    min-height: 100vh;
-    position: relative;
-    overflow-x: hidden;
-    background-attachment: fixed;
-    color: #333;
-    
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+:root {
+  --navy: #17203d;
+  --brand: #2e3f7f;
+  --orange: #ff9800;
+  --bg: #f3f5f9;
+  --line: #e2e6ef;
+  --text: #2b3040;
+  --radius: 12px;
+  --shadow: 0 2px 10px rgba(23, 32, 61, .07);
 }
 
-/* Optional: subtle gradient or just a solid background */
-body::before,
-body::after {
-    display: none; /* Removing abstract blurred blobs for a cleaner layout */
+/* ---------- Page grid ---------- */
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 0 20px 24px;
+  font-family: 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 320px;
+  grid-template-areas:
+    "nav      nav    nav"
+    "info     info   info"
+    "features features mileage"
+    "cards    cards  mileage"
+    "expiry   alerts alerts";
+  gap: 18px 20px;
+  align-content: start;
+}
+.status-panel-right { display: contents; }
+body > .navbar { grid-area: nav; }
+.info-panel { grid-area: info; }
+.features-section { grid-area: features; }
+.status-panel-right > .row { grid-area: cards; }
+.mileage-card-modern { grid-area: mileage; }
+.status-panel-right > .position-absolute { grid-area: expiry; }
+body > .container { grid-area: alerts; }
+
+/* ---------- Navbar ---------- */
+.navbar {
+  margin: 0 -20px;
+  padding: 10px 8px;
+  background: var(--navy);
+  box-shadow: var(--shadow);
+  z-index: 1030;
+}
+.navbar-brand { font-size: 1.7rem; font-weight: 700; margin-right: 40px; }
+.navbar-brand .v, .navbar-brand .track360 { color: var(--orange); }
+.navbar-nav { align-items: center; gap: 8px; }
+.navbar-dark .navbar-nav .nav-link { color: #d5d9e6; padding: 8px 12px; border-radius: 8px; }
+.navbar-dark .navbar-nav .nav-link:hover,
+.navbar-dark .navbar-nav .nav-link.show { color: #fff; background: rgba(255,255,255,.1); }
+.dashboard-btn, .logout-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 20px;
+  color: #fff;
+  font-weight: 600;
+}
+.dashboard-btn { background: #2e8b57; }
+.logout-btn { background: #e5405a; }
+.dashboard-btn:hover, .logout-btn:hover { filter: brightness(1.1); }
+
+/* ---------- Dropdowns ---------- */
+.dropdown-menu, .dropdownn-menu {
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(23,32,61,.15);
+  padding: 6px 0;
+}
+.nav-item.dropdown:hover > .dropdown-menu { display: block; margin-top: 0; }
+.dropdown-item, .dropdownn-item {
+  display: block;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+.dropdown-item i { margin-right: 8px; color: var(--brand); }
+.dropdown-item:hover, .dropdownn-item:hover { background: #eef1fa; color: var(--brand); }
+.dropdown-submenu { position: relative; }
+.dropdownn-menu {
+  display: none;
+  position: absolute;
+  top: -6px;
+  left: 100%;
+  min-width: 220px;
+  background: #fff;
+}
+.dropdown-submenu:hover > .dropdownn-menu { display: block; }
+
+/* ---------- Welcome bar ---------- */
+.info-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: -4px;
+  padding: 10px 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
-{% comment %} /* Containers and cards */
- .card, .navbar, .btn, .form-select, .card-body {
-    position: relative;
-    z-index: 1;
-} {% endcomment %}
-
-        .navbar {
-            background: linear-gradient(45deg, #1a1a2e, #16213e);
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-            position: relative;
-            z-index: 1000;
-        }
-        .navbar-brand {
-            font-size: 1.8rem;
-            font-weight: bold;
-            letter-spacing: 1px;
-            margin-right: 50px;
-        }
-        .navbar-brand span.v {
-            color: #ff9800;
-        }
-        .navbar-brand span.track360 {
-            color: rgba(229, 150, 65, 0.935);
-        }
-
-        /* Dashboard Button */
-        .dashboard-btn {
-            background: linear-gradient(45deg, #4CAF50, #2E8B57);
-            color: white;
-            font-weight: bold;
-            padding: 10px 20px;
-            border-radius: 10px;
-            border: none;
-            transition: all 0.3s ease;
-            box-shadow: 0 0 10px rgba(46, 139, 87, 0.7);
-        }
-        .dashboard-btn:hover {
-            background: linear-gradient(45deg, #2E8B57, #4CAF50);
-            transform: scale(1.05);
-            box-shadow: 0 0 15px rgba(46, 139, 87, 1);
-        }
-        /* Space between nav-items */
-.navbar-nav .nav-item {
-    margin-right: 15px; /* adjust spacing between items */
-    margin-top: 10px;
-}
-
-/* Padding inside nav links */
-.navbar-nav .nav-link {
-    padding: 8px 12px;
-    border-radius: 6px; /* keeps hover effect nice & rounded */
-}
-
-
-        .navbar-nav .nav-item .nav-link:hover {
-            background: linear-gradient(45deg, #2E8B57, #4CAF50);
-            border-radius: 10px;
-            transform: scale(1.05);
-            box-shadow: 0 0 15px rgba(46, 139, 87, 1);
-        } 
-        /* Show dropdown on hover */
-  .navbar-nav .nav-item.dropdown:hover .dropdown-menu {
-    display: block;
-    
-    margin-top: 0; /* Remove Bootstrap's small offset */
-    animation: fadeInDown 0.3s ease-in-out;
-    border-radius: 15px;
-    z-index: 1001;
-    position: absolute;
-    
-    
-  }
-
-
-
-
-
-
-
-/* Optional: Add smooth animation */
-@keyframes fadeInDown {
-    0% {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-
-        /* Stylish Logout Button */
-        .logout-btn {
-            background: linear-gradient(45deg, #ff4b2b, #ff416c);
-            border: none;
-            color: white;
-            font-weight: bold;
-            padding: 10px 20px;
-            border-radius: 30px;
-            transition: all 0.3s ease;
-            box-shadow: 0 0 10px rgba(255, 65, 108, 0.7);
-        }
-        .logout-btn:hover {
-            background: linear-gradient(45deg, #ff416c, #ff4b2b);
-            transform: scale(1.05);
-            box-shadow: 0 0 15px rgba(255, 65, 108, 1);
-        }
-
-        /* Info Panel Styling */
-        .info-panel {
-            background: #ffffff;
-            padding: 12px 20px;
-            margin-top: 10px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-            width: 98%;
-            margin-left: auto;
-            margin-right: auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-weight: bold;
-        }
-        
-        /* User Info Section */
-        .user-info {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .profile-icon {
-            font-size: 1.5rem;
-            color: #ff9800;
-        }
-
-        /* Features Section */
+/* ---------- Quick actions ---------- */
 .features-section {
-     display: flex;
-     flex-direction: row; /* Horizontal alignment */
-     gap: 15px; /* Space between features */
-     margin-top: 20px;
-     justify-content: flex-start; /* Align content to the left */
-     align-items: flex-start;
-     padding: 20px;
-     flex-wrap: wrap; /* Allow wrap on smaller screens if needed */
-      position: static;
-      
-      
-       
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 12px;
 }
-
-
 .feature {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-
-  width: 130px;
-  height: 60px;
-
-  text-decoration: none;   /* IMPORTANT for <a> */
-  cursor: pointer;
-
-  background: linear-gradient(135deg, #4c54af, #2e477d);
-  border-radius: 12px;
+  gap: 4px;
+  height: 78px;
+  background: var(--brand);
+  border-radius: var(--radius);
   color: #fff;
+  font-size: .82rem;
   font-weight: 600;
-  text-align: center;
-
-  box-sizing: border-box;
+  text-decoration: none;
+  transition: transform .2s;
 }
-.feature:hover {
-       transform: translateY(-10px); /* Lift effect on hover */
-       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2); /* Deepened shadow on hover */
-       background: linear-gradient(135deg, #385f8e, #6c66bb); /* Gradient change on hover */
-}
+.feature:hover { color: #fff; background: #3d519c; transform: translateY(-3px); }
+.feature-icon { width: 36px; height: 36px; object-fit: contain; }
 
-.feature-icon {
-      width: 35px;
-      height: 40px;
-      margin-bottom: 2px;
-      object-fit: contain;
-      transition: transform 0.2s ease;
-      cursor: pointer;
-      
-}
-
-.feature:hover .feature-icon {
-       transform: scale(1.1); /* Slight zoom effect on hover */
-}
-
-.feature span {
-        font-size: 0.8rem; /* Smaller text size */
-        letter-spacing: 0.5px; /* Subtle spacing for clarity */
-}
-
-/* Date Filter Styling */
-.date-filter-form {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 15px;
-    background: #ffffff;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.296);
-    margin-left:1050px;
-    margin-top: -70px;
-    height: 60px;
-}
-
-.date-filter-form input[type="date"] {
-    padding: 5px 12px;
-    border-radius: 6px;
-    border: 1px solid #ccc;
-    font-size: 0.85rem;
-    width: 140px;
-}
-
-.date-filter-form button {
-    background-color: #001f7f;
-    color: white;
-    font-weight: bold;
-    border: none;
-    padding: 8px 16px;
-    border-radius: 8px;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 6px rgba(0, 31, 127, 0.3);
-}
-.status-panel-right {
-  position: fixed;
-  top: 190px;
-  margin-left: 20px;
-  display:flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 50vh  ;
-  
-}
-
-.status-card {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
-  padding: 0px 0px;
-  margin-bottom: 10px;
-  font-size: 0.875rem; /* Smaller text */
-  color: #fff;
-  transition: background 0.3s ease, backdrop-filter 0.3s ease, box-shadow 0.3s ease;
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
-}
-
-/* Hover Glass Effect */
-.status-card:hover {
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25);
-}
-
-.vendor-icon {
-  width: 24px;
-  height: 24px;
-  stroke: #6366f1; /* Tailwind's Indigo-500 for modern feel */
-  stroke-width: 2;
-  margin-right: 8px;
-  vertical-align: middle;
-}
-
-.solid-person-icon {
-  font-size: 24px;
-  color: #1e3885; 
-  margin-right: 8px;
-  vertical-align: middle;
-}
-
-.fa-box{
-  font-size: 24px;
-  color: #1e3885; 
-  margin-right: 8px;
-  vertical-align: middle;
-
-}
-
-.fa-clipboard-check{
-  font-size: 24px;
-  color: #1e3885; 
-  margin-right: 8px;
-  vertical-align: middle;
-}
-
-.fa-truck{  
-font-size: 24px;
-  color: #1e3885; 
-  margin-right: 8px;
-  vertical-align: middle;
-}
-
-.fa-gas-pump{
-  font-size: 24px;
-  color: #1e3885; 
-  margin-right: 8px;
-  vertical-align: middle;
-}
-
-.fa-gas-pump{
-  font-size: 24px;
-  color: #1e3885; 
-  margin-right: 8px;
-  vertical-align: middle;
-}
-
-.fa-cart-shopping{
-  font-size: 24px;
-  color: #1e3885; 
-  margin-right: 8px;
-  vertical-align: middle;
-}
-
-.fa-screwdriver-wrench{
-  font-size: 24px;
-  color: #1e3885; 
-  margin-right: 8px;
-  vertical-align: middle;
-}
-
-.fa-file-invoice{
-  font-size: 24px;
-  color: #1e3885; 
-  margin-right: 8px;
-  vertical-align: middle;
-}
-
-.mileage-card-modern {
-    position: fixed;
-  width: 320px;
-  background: #d0ddeee5;
-  margin-left: 1540px;
-  margin-top:  -150px;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  font-family: 'Segoe UI', sans-serif;
-}
-
-.card-header-modern {
-  background: linear-gradient(135deg, #300a71f1, #2a3f7e);
-  color: white;
-  font-weight: 600;
-  text-align: center;
-  padding: 12px 0;
-  font-size: 0.95rem;
-  letter-spacing: 1px;
-}
-
-.card-body-modern 
-  padding: 16px;
-}
-
-
-.dropdown-submenu {
-  position: relative;
-}
-
-/* Hide submenu by default */
-.dropdown-submenu .dropdownn-menu {
-  display: none;
-  position: absolute;
-  top: 0;
-  left: 100%; /* Makes it pop out to the right */
-  margin-top: -5px;
-  min-width: 220px;
-  background-color: #fff;
-  border: none;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  padding: 8px 0;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(10px);
-  transition: all 0.25s ease-in-out;
-  z-index: 1000;
-}
-
-/* Show submenu on hover */
-.dropdown-submenu:hover > .dropdownn-menu {
-  display: block;
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(0);
-}
-
-/* Dropdown item design */
-.dropdown-submenu .dropdownn-item {
-  display: block;
-  padding: 8px 18px;
-  color: #333;
-  font-size: 14px;
-  font-weight: 500;
-  background: transparent;
-  border: none;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-/* Hover effect */
-.dropdown-submenu .dropdownn-item:hover {
-  background-color: #f8f9fa;
-  color: #0d6efd;
-}
-
-/* Remove any default bullet or circle symbol */
-.dropdown-submenu .dropdownn-item::before {
-  content: "";
-}
-
-/* Right arrow for submenu indicator */
-.dropdown-submenu > a::after {
-  {% comment %} content: "›"; {% endcomment %}
-  float: right;
-  font-size: 0.9rem;
-  opacity: 0.6;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.dropdown-submenu:hover > a::after {
-  transform: translateX(2px);
-  opacity: 1;
-}
-
-.dropdown-menu,
-.dropdownn-menu {
-  list-style: none;
+/* ---------- Status cards ---------- */
+.status-panel-right > .row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
   margin: 0;
-  padding: 0;
 }
+.status-panel-right > .row > * { width: auto; padding: 0; margin: 0; }
+.status-card {
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: transform .2s, border-color .2s;
+}
+.status-card:hover { transform: translateY(-3px); border-color: var(--brand); }
+.status-card .card-title i { font-size: 22px; color: var(--brand); margin-right: 6px; vertical-align: middle; }
+.status-card .card-text { margin: 6px 0 0; }
+#vehicleCount, #fuelingCount { margin-right: .3em; }
 
+/* ---------- Mileage logs ---------- */
+.mileage-card-modern {
+  align-self: start;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-header-modern {
+  background: var(--brand);
+  color: #fff;
+  text-align: center;
+  padding: 12px;
+  font-weight: 600;
+  font-size: .9rem;
+}
+.card-body-modern { padding: 16px; }
 .log-entry {
   display: flex;
   align-items: center;
-  margin-bottom: 12px;
-  border-bottom: 1px solid #eee;
+  gap: 12px;
   padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
 }
+.vehicle-img-modern { width: 56px; height: 44px; object-fit: contain; }
+.vehicle-title { font-weight: 600; font-size: .92rem; }
+.vehicle-subtext, .unit { font-size: .83rem; color: #6b7185; }
+.view-more-btn { background: var(--brand); border: 0; font-size: .85rem; padding: 8px 18px; }
 
-.vehicle-img-modern {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  margin-right: 12px;
-  border-radius: 6px;
+/* ---------- Bottom panels ---------- */
+.status-panel-right > .position-absolute {
+  position: static !important;
+  margin: 0 !important;
+  z-index: auto !important;
 }
-
-.log-details {
-  flex-grow: 1;
-}
-
-.vehicle-title {
-  font-weight: 600;
-  color: #333;
-  font-size: 0.95rem;
-}
-
-.vehicle-subtext {
-  font-size: 0.85rem;
-  color: #777;
-  margin-top: 2px;
-}
-
-.unit {
-  color: #999;
-}
-
-.view-more-btn {
-  background: #1a237e;
-  color: white;
-  border: none;
-  padding: 8px 18px;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  transition: background 0.3s;
-}
-
-.view-more-btn:hover {
-  background: #0d1344;
-}
-
-.expiry-reminder-box {
-    min-width: 500px;
-    max-width: 650px;
-    border-radius: 12px;
-    margin-bottom: -179px;
-    margin-right: 520px;
-}
-
-.small-box {
-    min-width: 100px;
-    transition: transform 0.2s ease;
-}
-
-.small-box:hover {
-    transform: scale(1.05);
-    box-shadow: 0 0 10px rgba(0,0,0,0.1);
-}
-
-/* Main dropdown style */
-.simple-dropdown {
-  min-width: 230px;
-}
-
-.simple-dropdown .dropdown-item {
-  display: flex;
-  align-items: center;
-  font-size: 14px;
-  color: #333;
-  padding: 8px 14px;
-}
-
-.simple-dropdown .dropdown-item:hover {
-  background-color: #f8f9fa;
-  color: #007bff;
-}
-
-/* ===== Ultra Compact Maintenance Alerts ===== */
-.maintenance-box {
-  max-width: 650px;
-  height:130px;
-  margin: 12px auto;
-  background: #f6f7fb;
-  border-radius: 8px;
+body > .container { width: 100%; max-width: none; padding: 0; margin: 0 !important; }
+.expiry-reminder-box, .maintenance-box {
+  height: 100%;
+  background: #fff;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
   overflow: hidden;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
-  margin-top:300px;
-  margin-left:600px;
 }
-
-/* ===== Header (Modern Alert Bar) ===== */
+.expiry-reminder-box > .text-white,
 .maintenance-header {
-  background: linear-gradient(90deg, #7f1d1d, #dc2626);
+  background: var(--brand) !important;
   color: #fff;
-  padding: 8px 18px;
-  font-size: 12px;
+  padding: 11px 16px !important;
+  font-size: .82rem;
   font-weight: 600;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  text-align: center;
 }
-
-/* ===== Tabs Container ===== */
-.maintenance-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  background: linear-gradient(180deg, #f6f8fc, #eef1f7);
-  backdrop-filter: blur(6px);
-   z-index: 20; 
+.expiry-reminder-box .card-body {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px !important;
+  background: #fff !important;
 }
-
-/* ===== Tab Card ===== */
+.small-box { height: 100%; }
+.small-box:hover { border-color: var(--brand) !important; }
+.maintenance-header { background: #a91d1d !important; }
+.maintenance-tabs { display: grid; grid-template-columns: repeat(4, 1fr); }
 .tab {
-  padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.75);
-  border-right: 1px solid rgba(0,0,0,0.05);
+  padding: 22px 14px;
+  border-right: 1px solid var(--line);
+  border-bottom: 3px solid transparent;
   cursor: pointer;
-  transition: all 0.3s ease;
+}
+.tab:last-child { border-right: 0; }
+.tab:hover, .tab.active { background: #fdf2f2; border-bottom-color: #dc2626; }
+.tab-title { display: flex; align-items: center; gap: 6px; font-size: .82rem; }
+.tab-title i { color: var(--brand); }
+.tab-count { margin-top: 6px; font-size: 1.3rem; font-weight: 700; }
+.tab-count.warning { color: #d97706; }
+
+/* ---------- Modals and tables ---------- */
+.modal-content { border: 0; border-radius: 14px; overflow: hidden; }
+.modal-header { border: 0; }
+.modal-body { background: #f9fafb; padding: 22px; }
+.table-responsive { background: #fff; border-radius: 10px; box-shadow: var(--shadow); }
+.table th { background: #f1f3f7; font-size: 13px; }
+.table th, .table td { padding: 11px; font-size: 14px; }
+.table .table-danger { --bs-table-bg: #fde2e2; }
+.table .table-warning { --bs-table-bg: #fff3cd; }
+.table .table-success { --bs-table-bg: #e0f5e7; }
+#serviceAlertChart { width: 240px !important; height: 240px !important; margin: 0 auto; cursor: pointer; }
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1200px) {
+  body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "nav" "info" "features" "cards" "mileage" "expiry" "alerts";
+  }
+}
+@media (max-width: 991px) {
+  .navbar-nav { align-items: stretch; margin: 12px 0; }
+  .nav-item.dropdown:hover > .dropdown-menu { position: static; }
+  .dropdownn-menu { position: static; }
+}
+@media (max-width: 700px) {
+  .status-panel-right > .row,
+  .maintenance-tabs { grid-template-columns: repeat(2, 1fr); }
+  .features-section { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ---------- Road header ---------- */
+.info-panel {
   position: relative;
-}
-
-.tab:last-child {
-  border-right: none;
-}
-
-.tab:hover {
-  background: rgba(255,255,255,0.95);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(0,0,0,0.08);
-}
-
-/* ===== Title ===== */
-.tab-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #374151;
-}
-
-.tab-title i {
-  font-size: 14px;
-  color: #6366f1;
-}
-
-/* ===== Count ===== */
-.tab-count {
-  margin-top: 6px;
-  font-size: 17px;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-/* Warning */
-.tab-count.warning {
-  color: #f59e0b;
-}
-
-/* ===== Active (Modern Indicator) ===== */
-.tab.active {
-  background: #ffffff;
-  box-shadow:
-    inset 0 -3px 0 #dc2626,
-    0 10px 25px rgba(220,38,38,0.15);
-}
-
-.tab.active .tab-title {
-  color: #dc2626;
-  font-weight: 600;
-}
-
-.tab.active .tab-title i {
-  color: #dc2626;
-}
-
-/* =======================================================
-   SERVICE MAINTENANCE ALERT MODAL – MODERN UI
-   ======================================================= */
-
-/* ==============================
-   SERVICE ALERT MODAL (PIXEL STYLE)
-   ============================== */
-
-/* Modal shell */
-.modal-content {
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  min-height: 108px;
+  margin: 0;
+  padding: 16px 26px 32px;
   overflow: hidden;
-}
-
-/* Header bar */
-.modal-header {
-  background: linear-gradient(90deg, #b31217, #e52d27);
+  border: 0;
   color: #fff;
-  padding: 14px 22px;
-  font-size: 16px;
-  font-weight: 600;
-  border-bottom: none;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  font-size: 1.45rem;
+  background: linear-gradient(110deg, #16213e 0%, #26365f 60%, #2e477d 100%);
 }
-
-.modal-header .btn-close {
-  opacity: 0.9;
+.info-panel strong { color: #ffb000; }
+.info-panel::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
+  background: repeating-linear-gradient(90deg, #ffb000 0 34px, transparent 34px 62px) 0 50% / 100% 3px no-repeat, #111726;
 }
-
-/* Body */
-.modal-body {
-  padding: 22px 24px;
-  background: #f9fafb;
+.info-panel::after {
+  content: "\f0d1"; font-family: "Font Awesome 6 Free"; font-weight: 900;
+  position: absolute; right: 260px; bottom: 9px; font-size: 46px; color: #ffb000;
 }
+.info-panel > * { position: relative; z-index: 1; }
+.info-panel .user-name { background: rgba(255,255,255,.14) !important; box-shadow: none !important; }
+@media (max-width: 700px) { .info-panel::after { display: none; } }
 
-/* Footer */
-.modal-footer {
-  background: #f4f6f8;
-  border-top: 1px solid #e5e7eb;
-}
-
-/* ==============================
-   DONUT CHART
-   ============================== */
-
-#serviceAlertChart {
-  width: 240px !important;
-  height: 240px !important;
-  margin: 0 auto;
-  cursor: pointer;
-  pointer-events: auto !important;
-}
-
-/* Chart legend */
-.chart-legend,
-.modal-body .small {
-  margin-top: 16px;
-  font-size: 14px;
-  color: #444;
-}
-
-.chart-legend div,
-.modal-body .small div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-/* ==============================
-   TABLE WRAPPER
-   ============================== */
-
-.table-responsive {
-  background: #ffffff;
-  border-radius: 10px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-}
-
-/* Table head */
-.table thead th {
-  background: #f1f3f6;
-  font-size: 13px;
-  font-weight: 600;
-  color: #222;
-  padding: 12px;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-/* Table cells */
-.table td {
-  padding: 12px;
-  font-size: 14px;
-  border-color: #e5e7eb;
-}
-
-/* ==============================
-   ROW COLORS (LIKE IMAGE)
-   ============================== */
-
-.table-danger {
-  background: linear-gradient(90deg, #67e535, #5be3ad) !important;
-  color: #fff;
-  font-weight: 500;
-}
-
-.table-warning {
-  background: linear-gradient(90deg, #fbc02d, #ffe082) !important;
-  color: #5d4037;
-  font-weight: 500;
-}
-
-/* Neutral row */
-.table tbody tr:not(.table-danger):not(.table-warning) {
-  background: #ffffff;
-}
-
-/* Hover effect */
-.table tbody tr:hover {
-  filter: brightness(0.95);
-  transition: 0.2s ease;
-}
-
-/* ==============================
-   LEGEND DOTS
-   ============================== */
-
-.legend {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.legend.overdue { background: #e53935; }
-.legend.upcoming { background: #fbc02d; }
-.legend.critical { background: #159105; }
-
-/* ==============================
-   BACKDROP & INTERACTION FIX
-   ============================== */
-
-.modal {
-  z-index: 1055;
-}
-
-.modal-backdrop {
-  background-color: rgba(0, 0, 0, 0.45) !important;
-  backdrop-filter: blur(2px);
-}
-
-/* Disable dashboard hover bleed */
-body.modal-open .feature {
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-/* Allow full modal interaction */
-.modal * {
-  pointer-events: auto;
-}
-
-/* FORCE mileage into row properly */
-#upcoming-maintenance .col {
-  position: 40px;
-  float: none !important;
-}
-
-.profile-img {
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #ddd;
-}
-
- </style>
+</style>
 </head>
 <body>
 
@@ -1050,7 +516,7 @@ body.modal-open .feature {
 
       <div class="tab" data-bs-toggle="modal" data-bs-target="#fuelAlertModal">
          <div class="tab-title">
-           <i class="bi bi-fuel-pump"></i> 2 Fuel
+           <i class="bi bi-fuel-pump"></i>  Fuel
          </div>
          <div class="tab-count danger" id="fuelAlertCount">0 Alerts</div>
      </div>
@@ -1061,7 +527,7 @@ body.modal-open .feature {
          <i class="bi bi-speedometer2"></i> Mileage
        </div>
 
-      <div class="tab-count">3 Alerts</div>
+      <div class="tab-count">2 Alerts</div>
 
      </div>
 
@@ -1214,46 +680,46 @@ body.modal-open .feature {
           </div>
           <div class="card-body bg-light d-flex flex-wrap justify-content-center gap-3 p-3">
             <a href="{% url 'manage_insurances' %}" class="text-decoration-none">
-                  <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
-                  <div class="text-muted small">Insurance</div>
-                  <div class="fw-bold fs-5 text-primary" id="vehicleCount">0</div>
-                </div>
-            </a>
+  <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
+    <div class="text-muted small">Insurance</div>
+    <div class="fw-bold fs-5 text-primary" id="insuranceExpiryCount">0</div>
+  </div>
+</a>
 
-            <a href="{% url 'manage_registrations' %}" class="text-decoration-none">
-              <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
-               <div class="text-muted small">Registrations</div>
-               <div class="fw-bold fs-5 text-primary">1</div>
-              </div>
-            </a>
+<a href="{% url 'manage_registrations' %}" class="text-decoration-none">
+  <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
+    <div class="text-muted small">Registrations</div>
+    <div class="fw-bold fs-5 text-primary" id="registrationExpiryCount">0</div>
+  </div>
+</a>
 
-            <a href="{%url 'manage_roadtax'%}" class="text-decoration-none">
-              <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
-                <div class="text-muted small">Road Tax</div>
-                <div class="fw-bold fs-5 text-primary">3</div>
-              </div>
-            </a>
+<a href="{% url 'manage_roadtax' %}" class="text-decoration-none">
+  <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
+    <div class="text-muted small">Road Tax</div>
+    <div class="fw-bold fs-5 text-primary" id="roadtaxExpiryCount">0</div>
+  </div>
+</a>
 
-            <a href="{%url 'manage_puc'%}" class="text-decoration-none">
-              <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
-               <div class="text-muted small">PUC</div>
-               <div class="fw-bold fs-5 text-primary">2</div>
-              </div>
-            </a>
+<a href="{% url 'manage_puc' %}" class="text-decoration-none">
+  <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
+    <div class="text-muted small">PUC</div>
+    <div class="fw-bold fs-5 text-primary" id="pucExpiryCount">0</div>
+  </div>
+</a>
 
-            <a href="{%url 'manage_permit'%}" class="text-decoration-none">
-              <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
-               <div class="text-muted small">State Permit</div>
-               <div class="fw-bold fs-5 text-primary">2</div>
-              </div>
-            </a>
+<a href="{% url 'manage_permit' %}" class="text-decoration-none">
+  <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
+    <div class="text-muted small">State Permit</div>
+    <div class="fw-bold fs-5 text-primary" id="permitExpiryCount">0</div>
+  </div>
+</a>
 
-            <a href="{%url 'manage_fitness'%}" class="text-decoration-none">
-             <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
-               <div class="text-muted small">Fitness</div>
-               <div class="fw-bold fs-5 text-primary">3</div>
-             </div>
-            </a>
+<a href="{% url 'manage_fitness' %}" class="text-decoration-none">
+  <div class="text-center border rounded bg-white px-3 py-2 small-box shadow-sm">
+    <div class="text-muted small">Fitness</div>
+    <div class="fw-bold fs-5 text-primary" id="fitnessExpiryCount">0</div>
+  </div>
+</a>
            
             
           </div>
@@ -1563,8 +1029,12 @@ body.modal-open .feature {
       document.getElementById("purchaseCount").textContent = data.purchases;
       document.getElementById("serviceCount").textContent = data.services;
       document.getElementById("quotationCount").textContent = data.quotations;
-      document.getElementById("fitnessCount").textContent = data.fitness;
-      document.getElementById("permitCount").textContent = data.permit;
+      document.getElementById("fitnessExpiryCount").textContent = data.fitness;
+      document.getElementById("permitExpiryCount").textContent = data.permit;
+      document.getElementById("insuranceExpiryCount").textContent = data.insurance;
+document.getElementById("registrationExpiryCount").textContent = data.registrations;
+document.getElementById("roadtaxExpiryCount").textContent = data.roadtax;
+document.getElementById("pucExpiryCount").textContent = data.puc;
     })
     .catch(error => console.error("Error loading counts:", error));
 });

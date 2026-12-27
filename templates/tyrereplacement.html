@@ -471,18 +471,121 @@ body::after {
                   </div>
                   <div class="modal-body">
                     <div class="row g-3">
-                      <div class="col-md-4"><input type="date" name="tyre_replacement_date" class="form-control" value="{{ tyre.tyre_replacement_date|date:'Y-m-d' }}"></div>
-                      <div class="col-md-4"><input type="text" name="tyre_vehicle_name" class="form-control" value="{{ tyre.tyre_vehicle_name }}"></div>
-                      <div class="col-md-4"><input type="text" name="tyre_brand_name" class="form-control" value="{{ tyre.tyre_brand_name }}"></div>
-                      <div class="col-md-4"><input type="text" name="tyre_size_label" class="form-control" value="{{ tyre.tyre_size_label }}"></div>
-                      <div class="col-md-4"><input type="text" name="tyre_unique_number" class="form-control" value="{{ tyre.tyre_unique_number }}"></div>
-                      <div class="col-md-4"><input type="text" name="tyre_type_category" class="form-control" value="{{ tyre.tyre_type_category }}"></div>
-                      <div class="col-md-4"><input type="text" name="tyre_replace_reason_text" class="form-control" value="{{ tyre.tyre_replace_reason_text }}"></div>
-                      <div class="col-md-4"><input type="number" name="tyre_odometer_reading_value" class="form-control" value="{{ tyre.tyre_odometer_reading_value }}"></div>
-                      <div class="col-md-4"><input type="text" name="tyre_driver_name" class="form-control" value="{{ tyre.tyre_driver_name }}"></div>
-                      <div class="col-md-12"><textarea name="tyre_description_details" class="form-control">{{ tyre.tyre_description_details }}</textarea></div>
-                      <div class="col-md-6"><input type="text" name="tyre_bill_number" class="form-control" value="{{ tyre.tyre_bill_number }}"></div>
-                      <div class="col-md-6"><input type="file" name="tyre_bill_document_file" class="form-control"></div>
+                     <div class="col-md-4">
+  <label class="form-label">Replacement Date</label>
+  <input type="date"
+         name="tyre_replacement_date"
+         class="form-control"
+         value="{{ tyre.tyre_replacement_date|date:'Y-m-d' }}"
+         required>
+</div>
+
+<div class="col-md-4">
+  <label class="form-label">Vehicle Name</label>
+  <input type="text"
+         name="tyre_vehicle_name"
+         class="form-control"
+         value="{{ tyre.tyre_vehicle_name }}"
+         maxlength="100"
+         required>
+</div>
+
+<div class="col-md-4">
+  <label class="form-label">Brand Name</label>
+  <input type="text"
+         name="tyre_brand_name"
+         class="form-control"
+         value="{{ tyre.tyre_brand_name }}"
+         maxlength="100"
+         required>
+</div>
+
+<div class="col-md-4">
+  <label class="form-label">Tyre Size</label>
+  <input type="text"
+         name="tyre_size_label"
+         class="form-control"
+         value="{{ tyre.tyre_size_label }}"
+         maxlength="50"
+         required>
+</div>
+
+<div class="col-md-4">
+  <label class="form-label">Tyre Number</label>
+  <input type="text"
+         name="tyre_unique_number"
+         class="form-control"
+         value="{{ tyre.tyre_unique_number }}"
+         maxlength="50"
+         required>
+</div>
+
+<div class="col-md-4">
+  <label class="form-label">Tyre Type</label>
+  <input type="text"
+         name="tyre_type_category"
+         class="form-control"
+         value="{{ tyre.tyre_type_category }}"
+         maxlength="50"
+         required>
+</div>
+
+<div class="col-md-4">
+  <label class="form-label">Replacement Reason</label>
+  <input type="text"
+         name="tyre_replace_reason_text"
+         class="form-control"
+         value="{{ tyre.tyre_replace_reason_text }}"
+         required>
+</div>
+
+<div class="col-md-4">
+  <label class="form-label">Odometer Reading</label>
+  <input type="number"
+         name="tyre_odometer_reading_value"
+         class="form-control"
+         value="{{ tyre.tyre_odometer_reading_value }}"
+         min="0"
+         step="1"
+         required>
+</div>
+
+<div class="col-md-4">
+  <label class="form-label">Driver Name</label>
+  <input type="text"
+         name="tyre_driver_name"
+         class="form-control"
+         value="{{ tyre.tyre_driver_name }}"
+         maxlength="100"
+         required>
+</div>
+
+<div class="col-md-12">
+  <label class="form-label">Description (optional)</label>
+  <textarea name="tyre_description_details"
+            class="form-control"
+            rows="3">{{ tyre.tyre_description_details }}</textarea>
+</div>
+
+<div class="col-md-6">
+  <label class="form-label">Bill Number (optional)</label>
+  <input type="text"
+         name="tyre_bill_number"
+         class="form-control"
+         value="{{ tyre.tyre_bill_number }}"
+         maxlength="50">
+</div>
+
+<div class="col-md-6">
+  <label class="form-label">Replace Bill Document (optional)</label>
+  <input type="file"
+         name="tyre_bill_document_file"
+         class="form-control"
+         accept=".pdf,.jpg,.jpeg,.png">
+  <small class="form-text text-muted">
+    PDF, JPG, JPEG, or PNG; maximum 10 MB.
+  </small>
+</div>
                     </div>
                   </div>
                   <div class="modal-footer">
@@ -530,7 +633,8 @@ body::after {
 <div class="modal fade" id="addTyreModal" tabindex="-1">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
-      <form method="POST" action="{% url 'add_tyre' %}" enctype="multipart/form-data">
+      <form data-tyre-form method="POST"
+      action="{% url 'add_tyre' %}" enctype="multipart/form-data">
         {% csrf_token %}
         <div class="modal-header">
           <h5 class="modal-title">Add Tyre Replacement</h5>
@@ -563,5 +667,132 @@ body::after {
 
 <!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(() => {
+  const forms = document.querySelectorAll("form[data-tyre-form]");
+  const labels = {
+    tyre_replacement_date: "Replacement Date",
+    tyre_vehicle_name: "Vehicle Name",
+    tyre_brand_name: "Brand Name",
+    tyre_size_label: "Tyre Size",
+    tyre_unique_number: "Tyre Number",
+    tyre_type_category: "Tyre Type",
+    tyre_replace_reason_text: "Replace Reason",
+    tyre_odometer_reading_value: "Odometer Reading",
+    tyre_driver_name: "Driver Name",
+    tyre_description_details: "Description",
+    tyre_bill_number: "Bill Number",
+    tyre_bill_document_file: "Bill Document"
+  };
+
+  function localToday() {
+    const today = new Date();
+    return [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, "0"),
+      String(today.getDate()).padStart(2, "0")
+    ].join("-");
+  }
+
+  forms.forEach(form => {
+    const submitButton = form.querySelector('button[type="submit"]');
+
+    function showError(input, message) {
+      input.setCustomValidity(message);
+      input.classList.toggle("is-invalid", Boolean(message));
+
+      let error = input.parentElement.querySelector(
+        ":scope > .tyre-validation-error"
+      );
+
+      if (!error) {
+        error = document.createElement("div");
+        error.className = "tyre-validation-error text-danger small mt-1";
+        error.setAttribute("role", "alert");
+        input.insertAdjacentElement("afterend", error);
+      }
+
+      error.textContent = message;
+    }
+
+   function validate(input) {
+  const name = input.name;
+  const label = labels[name] || "This field";
+  const value = input.value.trim();
+  let message = "";
+
+  if (input.type === "file") {
+    const file = input.files[0];
+
+    if (file) {
+      const allowed = /\.(pdf|jpe?g|png)$/i.test(file.name);
+
+      if (!allowed) {
+        message = "Bill Document must be PDF, JPG, JPEG, or PNG.";
+      } else if (file.size > 10 * 1024 * 1024) {
+        message = "Bill Document must be 10 MB or smaller.";
+      }
+    }
+  } else if (input.required && !value) {
+    message = `${label} is required.`;
+  } else if (
+    name === "tyre_unique_number" &&
+    /^-\s*\d+(\.\d+)?$/.test(value)
+  ) {
+    message = "Tyre Number cannot be negative.";
+  } else if (
+    name === "tyre_replacement_date" &&
+    value &&
+    value > localToday()
+  ) {
+    message = "Replacement Date cannot be in the future.";
+  } else if (name === "tyre_odometer_reading_value" && value) {
+    const reading = Number(value);
+
+    if (!Number.isInteger(reading) || reading < 0) {
+      message = "Odometer Reading must be a whole number of 0 or more.";
+    }
+  } else if (input.maxLength > 0 && value.length > input.maxLength) {
+    message = `${label} must be ${input.maxLength} characters or fewer.`;
+  }
+
+  showError(input, message);
+}
+
+    function updateSubmitButton() {
+      if (submitButton) {
+        submitButton.disabled = !form.checkValidity();
+      }
+    }
+
+    form.addEventListener("input", event => {
+      if (event.target.matches("input, textarea")) {
+        validate(event.target);
+        updateSubmitButton();
+      }
+    });
+
+    form.addEventListener("change", event => {
+      if (event.target.matches("input, textarea")) {
+        validate(event.target);
+        updateSubmitButton();
+      }
+    });
+
+    form.addEventListener("submit", event => {
+      form.querySelectorAll("input, textarea").forEach(validate);
+      updateSubmitButton();
+
+      if (!form.checkValidity()) {
+        event.preventDefault();
+        form.reportValidity();
+      }
+    });
+
+    form.querySelectorAll("input, textarea").forEach(validate);
+    updateSubmitButton();
+  });
+})();
+</script>
 </body>
 </html>

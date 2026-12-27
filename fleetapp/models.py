@@ -1,6 +1,8 @@
 from django.db import models
 from django.utils import timezone
 import uuid
+from django.conf import settings
+from django.core.validators import MinValueValidator
 
 class manage(models.Model):
     Category=models.CharField(max_length=100)
@@ -324,6 +326,52 @@ class OtherExpenseRecord(models.Model):
     exp_created_timestamp = models.DateTimeField(auto_now_add=True, null=True)
     exp_modified_person = models.CharField(max_length=100, null=True, blank=True)
     exp_modified_timestamp = models.DateTimeField(auto_now=True)
+    exp_manager_note = models.TextField(blank=True)
+
+    exp_total_value = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0.01)],
+    )
+
+    # Associate new records with the authenticated Django user.
+    # Nullable so existing records can remain in the database.
+    exp_created_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="other_expenses_created",
+    )
+
+    approval_status = models.CharField(
+        max_length=10,
+        choices=[
+            ("pending", "Pending"),
+            ("approved", "Approved"),
+            ("rejected", "Rejected"),
+        ],
+        default="pending",
+        db_index=True,
+    )
+
+    exp_reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="other_expenses_reviewed",
+    )
+    exp_reviewed_at = models.DateTimeField(null=True, blank=True)
+    exp_rejection_reason = models.TextField(blank=True)
+
+    class Meta:
+        permissions = [
+            (
+                "approve_other_expense",
+                "Can approve or reject other expenses",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.exp_description_title} - {self.exp_reference_no}"

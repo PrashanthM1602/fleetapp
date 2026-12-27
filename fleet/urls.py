@@ -21,9 +21,31 @@ from django.conf.urls.static import static
 from django.http import HttpResponse
 import os
 from django.http import FileResponse
+from django.contrib.auth import views as auth_views
+from fleetapp.forms import FleetLoginForm
+from django.views.generic import RedirectView
 
 urlpatterns = [
     path('', include('pwa.urls')),   # ✅ MUST be at root
+
+     path(
+        "",
+        RedirectView.as_view(pattern_name="login", permanent=False),
+        name="home",
+    ),
+    path(
+        "login/",
+        auth_views.LoginView.as_view(
+            template_name="login.html",
+            authentication_form=FleetLoginForm,
+        ),
+        name="login",
+    ),
+    path(
+        "logout/",
+        auth_views.LogoutView.as_view(),
+        name="logout",
+    ),
     path('admin/', admin.site.urls),
     path('auth/', include('social_django.urls', namespace='social')), 
     path('driver/', include('driverapp.urls')),

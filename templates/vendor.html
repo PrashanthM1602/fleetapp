@@ -530,13 +530,14 @@ body::after {
 
     <a href="{% url 'vendor_list' %}" class="btn-back">⬅ Back</a>
 
-    <form method="POST" enctype="multipart/form-data">
+    <form id="vendorForm" method="POST" enctype="multipart/form-data">
       {% csrf_token %}
 
       <div class="form-group">
         <label for="vendorName" data-required="*">Name</label>
-        <input type="text" id="vendorName" name="vendorName" placeholder="Enter Name"
-               value="{{ vendor.vendorName|default:'' }}">
+        <input type="text" id="vendorName" name="vendorName"
+       value="{{ vendor.vendorName|default:'' }}"
+       maxlength="100" required>
       </div>
 
       <div class="form-group">
@@ -565,20 +566,22 @@ body::after {
 
       <div class="form-group">
         <label for="vendorCity" data-required="*">City</label>
-        <input type="text" id="vendorCity" name="vendorCity" placeholder="Select City"
-               value="{{ vendor.vendorCity|default:'' }}">
+        <input type="text" id="vendorCity" name="vendorCity"
+       value="{{ vendor.vendorCity|default:'' }}"
+       maxlength="100" required>
       </div>
 
       <div class="form-group">
         <label for="vendorMobileNo">Mobile No</label>
-        <input type="text" id="vendorMobileNo" name="vendorMobileNo" placeholder="Enter Mobile No"
-               value="{{ vendor.vendorMobileNo|default:'' }}">
+        <input type="tel" id="vendorMobileNo" name="vendorMobileNo"
+       value="{{ vendor.vendorMobileNo|default:'' }}"
+       maxlength="20" inputmode="tel">
       </div>
 
       <div class="form-group">
         <label for="vendorAddress" data-required="*">Address</label>
-        <input type="text" id="vendorAddress" name="vendorAddress" placeholder="Address"
-               value="{{ vendor.vendorAddress|default:'' }}">
+        <input type="text" id="vendorAddress" name="vendorAddress"
+       value="{{ vendor.vendorAddress|default:'' }}" required>
       </div>
 
       <div class="form-group">
@@ -638,4 +641,55 @@ body::after {
     }
   </script>
 </body>
+
+<script>
+(() => {
+  const form = document.getElementById("vendorForm");
+  if (!form) return;
+
+  const mobile = form.elements.namedItem("vendorMobileNo");
+  if (!mobile) return;
+
+  function validateMobile() {
+    const value = mobile.value.trim();
+    const digits = value.replace(/\D/g, "");
+    let message = "";
+
+    if (value && (!/^[0-9+\s()-]+$/.test(value) ||
+                  digits.length < 7 || digits.length > 15)) {
+      message = "Enter 7 to 15 digits for Mobile No.";
+    }
+
+    mobile.setCustomValidity(message);
+    mobile.classList.toggle("is-invalid", Boolean(message));
+
+    let error = mobile.parentElement.querySelector(
+      ":scope > .mobile-validation-error"
+    );
+
+    if (!error) {
+      error = document.createElement("div");
+      error.className = "mobile-validation-error text-danger small mt-1";
+      error.setAttribute("role", "alert");
+      mobile.insertAdjacentElement("afterend", error);
+    }
+
+    error.textContent = message;
+    return !message;
+  }
+
+  mobile.addEventListener("input", validateMobile);
+  mobile.addEventListener("blur", validateMobile);
+
+  form.addEventListener("submit", event => {
+    if (!validateMobile()) {
+      event.preventDefault();
+      mobile.focus();
+    }
+  });
+
+  // Check a number already loaded in the Edit form.
+  if (mobile.value.trim()) validateMobile();
+})();
+</script>
 </html>

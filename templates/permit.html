@@ -381,54 +381,56 @@ body::after {
             </tr>
           </thead>
           <tbody id="vehicleTable">
-            {% for v in vehicles %}
-            <tr class="
-              {% if v.permit_last and v.permit_last < today %}
-                  expired
-              {% elif v.permit_last and v.permit_last|date:'U' < today|date:'U'|add:604800 %}
-                  expiring-soon
-              {% endif %}
-            ">
-              <td>{{ forloop.counter }}</td>
-              <td>
-                {% if v.image1 %}
-                  <img src="{{ v.image1.url }}" alt="Vehicle" width="50">
-                {% else %}
-                  <span class="text-muted">No Image</span>
-                {% endif %}
-              </td>
-              <td>{{ v.plate_number }}</td>
-              <td>{{ v.vehicle_name }}</td>
-              <td>{{ v.permit_last|date:"d M Y"|default:"-" }}</td>
-              <td>{{ v.vehicle_type|default:"-" }}</td>
-              <td>
-                {% if v.permit_last and v.permit_last < today %}
-                  <span class="badge bg-danger">Expired</span>
-                {% elif v.permit_last and v.permit_last|date:'U' < today|date:'U'|add:604800 %}
-                  <span class="badge bg-warning text-dark">Expiring Soon</span>
-                {% else %}
-                  <span class="badge bg-success">Active</span>
-                {% endif %}
-              </td>
-              <td>
-                <div class="dropdown">
-                  <button class="btn btn-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    ACTION
-                  </button>
-                  <ul class="dropdown-menu">
-                    <li>
-                      <a class="dropdown-item text-warning" href="{% url 'vehicle_details' v.id %}">
-                        <i class="bi bi-eye"></i> Details
-                      </a>
-                    </li>
-                  </ul>
-                </div>
-              </td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="8" class="text-center text-muted">No vehicles found.</td></tr>
-            {% endfor %}
-          </tbody>
+  {% for v in vehicles %}
+    <tr class="{% if v.permit_status == 'Expired' %}expired{% elif v.permit_status == 'Expiring Soon' %}expiring-soon{% endif %}">
+      <td>{{ forloop.counter }}</td>
+      <td>
+        {% if v.image1 %}
+          <img src="{{ v.image1.url }}" alt="Vehicle" width="50">
+        {% else %}
+          <span class="text-muted">No Image</span>
+        {% endif %}
+      </td>
+      <td>{{ v.plate_number }}</td>
+      <td>{{ v.vehicle_name|default:"-" }}</td>
+      <td>{{ v.permit_last|date:"d M Y"|default:"-" }}</td>
+      <td>{{ v.vehicle_type|default:"-" }}</td>
+      <td>
+        {% if v.permit_status == "Expired" %}
+          <span class="badge bg-danger">Expired</span>
+        {% elif v.permit_status == "Expiring Soon" %}
+          <span class="badge bg-warning text-dark">Expiring Soon</span>
+        {% elif v.permit_status == "Active" %}
+          <span class="badge bg-success">Active</span>
+        {% else %}
+          <span class="badge bg-secondary">No Date</span>
+        {% endif %}
+      </td>
+      <td>
+        <div class="dropdown">
+          <button class="btn btn-primary btn-sm dropdown-toggle"
+                  type="button"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false">
+            ACTION
+          </button>
+          <ul class="dropdown-menu">
+            <li>
+              <a class="dropdown-item text-warning"
+                 href="{% url 'vehicle_details' v.id %}">
+                <i class="bi bi-eye"></i> Details
+              </a>
+            </li>
+          </ul>
+        </div>
+      </td>
+    </tr>
+  {% empty %}
+    <tr>
+      <td colspan="8" class="text-center text-muted">No vehicles found.</td>
+    </tr>
+  {% endfor %}
+</tbody>
         </table>
       </div>
     </div>

@@ -237,9 +237,10 @@ body {
     </ul>
 
     <div class="menu-footer">
-    <a href="{% url 'driver_logout' %}">
-        <button class="logout-btn">Sign out</button>
-    </a>
+    <form method="post" action="{% url 'logout' %}">
+  {% csrf_token %}
+  <button type="submit" class="logout-btn">Logout</button>
+</form>
 </div>
 </div>
 

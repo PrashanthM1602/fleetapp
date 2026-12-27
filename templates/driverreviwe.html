@@ -446,51 +446,82 @@ body::after {
   <div class="modal fade" id="addReviewModal" tabindex="-1" aria-labelledby="addReviewModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
-        <form method="POST" action="{% url 'add_review' %}" id="reviewForm">
-          {% csrf_token %}
-          <div class="modal-header">
-            <h5 class="modal-title" id="addReviewModalLabel">Add Driver Review</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body row g-3">
-            <div class="col-md-6">
-              <label class="form-label">Driver Name</label>
-              <input type="text" class="form-control" name="driver_name" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Mobile Number</label>
-              <input type="tel" class="form-control" name="driver_mobile" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Rating</label>
-              <select class="form-select" name="rating" required>
-                <option value="">Select Rating</option>
-                <option value="1">⭐</option>
-                <option value="2">⭐⭐</option>
-                <option value="3">⭐⭐⭐</option>
-                <option value="4">⭐⭐⭐⭐</option>
-                <option value="5">⭐⭐⭐⭐⭐</option>
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Title</label>
-              <input type="text" class="form-control" name="title" required>
-            </div>
-            <div class="col-12">
-              <label class="form-label">Description</label>
-              <textarea class="form-control" name="description" rows="3" required></textarea>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Created By</label>
-              <input type="text" class="form-control" name="recreated_by" required>
-            </div>
-            
-          </div>
-          <div class="modal-footer">
-            <button type="reset" class="btn btn-secondary">Clear</button>
-            <button type="submit" class="btn btn-primary">Save Review</button>
-          </div>
-        </form>
+        <form method="POST" action="{% url 'add_review' %}" id="reviewForm" novalidate>
+  {% csrf_token %}
+
+  <div class="modal-header">
+    <h5 class="modal-title" id="addReviewModalLabel">Add Driver Review</h5>
+    <button type="button" class="btn-close"
+            data-bs-dismiss="modal" aria-label="Close"></button>
+  </div>
+
+  <div class="modal-body row g-3">
+    <div class="col-md-6">
+      <label for="reviewDriverName" class="form-label">Driver Name *</label>
+      <input id="reviewDriverName" type="text" class="form-control"
+             name="driver_name" maxlength="100" required>
+    </div>
+
+    <div class="col-md-6">
+      <label for="reviewDriverMobile" class="form-label">Mobile Number *</label>
+      <input id="reviewDriverMobile" type="tel" class="form-control"
+             name="driver_mobile" maxlength="15"
+             inputmode="tel" required>
+    </div>
+
+    <div class="col-md-6">
+      <label for="reviewRating" class="form-label">Rating *</label>
+      <select id="reviewRating" class="form-select" name="rating" required>
+        <option value="">Select Rating</option>
+        <option value="1">⭐</option>
+        <option value="2">⭐⭐</option>
+        <option value="3">⭐⭐⭐</option>
+        <option value="4">⭐⭐⭐⭐</option>
+        <option value="5">⭐⭐⭐⭐⭐</option>
+      </select>
+    </div>
+
+    <div class="col-md-6">
+      <label for="reviewTitle" class="form-label">Review Title *</label>
+      <input id="reviewTitle" type="text" class="form-control"
+             name="title" maxlength="150" required>
+    </div>
+
+    <div class="col-12">
+      <label for="reviewDescription" class="form-label">Description *</label>
+      <textarea id="reviewDescription" class="form-control"
+                name="description" rows="3" required></textarea>
+    </div>
+
+    <div class="col-md-6">
+      <label for="reviewCreatedBy" class="form-label">Created By *</label>
+      <input id="reviewCreatedBy" type="text" class="form-control"
+             name="recreated_by" maxlength="100" required>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="reset" class="btn btn-secondary">Clear</button>
+    <button type="submit" class="btn btn-primary">Save Review</button>
+  </div>
+</nav>
+
+<div class="container-fluid mt-4">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-info">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="d-flex justify-content-between align-items-center">
+    <div class="page-title">Manage Other Expenses</div>
+    <!-- Add New button stays here -->
+  </div>
+
+  <!-- Keep the rest of your table and modal here -->
+</div>
+
+</form>
       </div>
     </div>
   </div>
@@ -498,4 +529,111 @@ body::after {
   <!-- Bootstrap JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
+
+<script>
+(() => {
+  const form = document.getElementById("reviewForm");
+  if (!form) return;
+
+  const labels = {
+    driver_name: "Driver Name",
+    driver_mobile: "Mobile Number",
+    rating: "Rating",
+    title: "Review Title",
+    description: "Description",
+    recreated_by: "Created By"
+  };
+
+  const feedback = new WeakMap();
+  form.noValidate = true;
+
+  function showError(input, message) {
+    let error = feedback.get(input);
+
+    if (!error) {
+      error = document.createElement("div");
+      error.className = "text-danger small mt-1";
+      error.setAttribute("role", "alert");
+      input.insertAdjacentElement("afterend", error);
+      feedback.set(input, error);
+    }
+
+    error.textContent = message;
+    error.hidden = !message;
+    input.classList.toggle("is-invalid", Boolean(message));
+    input.setAttribute("aria-invalid", message ? "true" : "false");
+  }
+
+  function validateField(input) {
+    const label = labels[input.name] || "Field";
+    input.setCustomValidity("");
+
+    if (["text", "tel"].includes(input.type) ||
+        input.tagName === "TEXTAREA") {
+      input.value = input.value.trim();
+    }
+
+    const value = input.value.trim();
+
+    if (input.required && !value) {
+      input.setCustomValidity("is required.");
+    } else if (input.name === "driver_name" && value.length > 100) {
+      input.setCustomValidity("must be 100 characters or fewer.");
+    } else if (input.name === "title" && value.length > 150) {
+      input.setCustomValidity("must be 150 characters or fewer.");
+    } else if (input.name === "recreated_by" && value.length > 100) {
+      input.setCustomValidity("must be 100 characters or fewer.");
+    } else if (input.name === "driver_mobile" && value) {
+      const digits = value.replace(/\D/g, "").length;
+
+      if (!/^[+\d\s().-]+$/.test(value) || digits < 7 || digits > 15) {
+        input.setCustomValidity(
+          "must contain 7 to 15 digits. Use only numbers, +, spaces, parentheses, or hyphens."
+        );
+      }
+    } else if (input.name === "rating" && value) {
+      const rating = Number(value);
+
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        input.setCustomValidity("must be a whole number from 1 to 5.");
+      }
+    }
+
+    input.checkValidity();
+
+    const message = input.validity.valid
+      ? ""
+      : `${label}: ${input.validationMessage}`;
+
+    showError(input, message);
+    return input.validity.valid;
+  }
+
+  const fields = [
+    ...form.querySelectorAll("input[name], select[name], textarea[name]")
+  ];
+
+  fields.forEach(input => {
+    ["input", "change", "blur"].forEach(eventName => {
+      input.addEventListener(eventName, () => validateField(input));
+    });
+  });
+
+  form.addEventListener("submit", event => {
+    let firstInvalid = null;
+
+    fields.forEach(input => {
+      if (!validateField(input) && !firstInvalid) {
+        firstInvalid = input;
+      }
+    });
+
+    if (firstInvalid) {
+      event.preventDefault();
+      firstInvalid.reportValidity();
+      firstInvalid.focus();
+    }
+  }, true);
+})();
+</script>
 </html>

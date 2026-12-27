@@ -792,9 +792,9 @@ body::after {
             <button type="button" id="btnNext" class="btn btn-next">Next</button>
           </div>
 
-          <button type="submit" class="btn btn-save" id="saveChanges">
-               <i class="bi bi-save2"></i> Save Changes
-           </button>
+          <button type="button" class="btn btn-save" id="saveChanges">
+                  <i class="bi bi-save2"></i> Save Changes
+          </button>
         <button type="button" class="btn btn-cancel" id="cancelBtn">
           <i class="bi bi-x-circle"></i> Cancel
         </button>
@@ -813,131 +813,325 @@ body::after {
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-  <script>
-    // Step navigation
-    (function(){
-      const tabs = Array.from(document.querySelectorAll('.step-tabs .tab'));
-      const steps = Array.from(document.querySelectorAll('.step-content'));
-      const btnPrev = document.getElementById('btnPrev');
-      const btnNext = document.getElementById('btnNext');
-      const btnBack = document.getElementById('btnBack');
+<script>
+(() => {
+  const form = document.getElementById("vehicleForm");
+  const steps = [...document.querySelectorAll(".step-content")];
+  const tabs = [...document.querySelectorAll(".step-tabs .tab")];
+  const previousButton = document.getElementById("btnPrev");
+  const nextButton = document.getElementById("btnNext");
+  const backButton = document.getElementById("btnBack");
+  const saveButton = document.getElementById("saveChanges");
+  const cancelButton = document.getElementById("cancelBtn");
 
-      let current = 0;
-      const total = steps.length;
+  if (!form || !steps.length) return;
 
-      function show(i) {
-        // hide all steps
-        steps.forEach(s => {
-          s.classList.add('d-none');
-          s.classList.remove('active');
-        });
-        // remove active tab
-        tabs.forEach(t => t.classList.remove('active'));
-        // show selected
-        steps[i].classList.remove('d-none');
-        steps[i].classList.add('active');
-        tabs[i].classList.add('active');
+  form.noValidate = true;
+  let currentStep = 0;
+  const currentYear = new Date().getFullYear();
+  const feedbackByInput = new WeakMap();
 
-        // prev visibility
-        btnPrev.style.display = i === 0 ? 'none' : 'inline-block';
-        btnNext.innerText = i === total - 1 ? 'Finish' : 'Next';
+  function getField(name) {
+    return form.elements.namedItem(name);
+  }
+
+  function getControls() {
+    return [...form.querySelectorAll("input, select, textarea")]
+      .filter(input =>
+        !input.disabled &&
+        !["button", "submit", "reset"].includes(input.type)
+      );
+  }
+
+  function showError(input, message) {
+    let feedback = feedbackByInput.get(input);
+
+    if (!feedback) {
+      feedback = document.createElement("div");
+      feedback.className = "validation-message text-danger small mt-1";
+      feedback.setAttribute("role", "alert");
+      input.insertAdjacentElement("afterend", feedback);
+      feedbackByInput.set(input, feedback);
+    }
+
+    feedback.textContent = message;
+    feedback.hidden = !message;
+    input.classList.toggle("is-invalid", Boolean(message));
+    input.setAttribute("aria-invalid", message ? "true" : "false");
+  }
+
+  function validateField(input) {
+    input.setCustomValidity("");
+
+    // Ignore spaces around text entries and reject required blank text.
+    if (
+      ["text", "search", "email", "url", "tel"].includes(input.type) ||
+      input.tagName === "TEXTAREA"
+    ) {
+      input.value = input.value.trim();
+
+      if (input.required && !input.value) {
+        input.setCustomValidity("This field is required.");
+      }
+    }
+
+    // Reject negative numeric entries and invalid vehicle years.
+    if (input.type === "number" && input.value !== "") {
+      const value = Number(input.value);
+
+      if (!Number.isFinite(value)) {
+        input.setCustomValidity("Enter a valid number.");
+      } else if (value < 0) {
+        input.setCustomValidity("Enter zero or a positive number.");
+      } else if (
+        ["make_year", "manufacture_year"].includes(input.name) &&
+        (!Number.isInteger(value) ||
+          value < 1900 ||
+          value > currentYear + 1)
+      ) {
+        input.setCustomValidity(
+          `Enter a whole year from 1900 to ${currentYear + 1}.`
+        );
+      }
+    }
+
+    // Images must be image files no larger than 5 MB.
+    if (input.type === "file" && input.files?.length) {
+      const file = input.files[0];
+
+      if (!file.type.startsWith("image/")) {
+        input.setCustomValidity("Choose an image file.");
+      } else if (file.size > 5 * 1024 * 1024) {
+        input.setCustomValidity("Each image must be 5 MB or smaller.");
+      }
+    }
+
+    input.checkValidity();
+    showError(input, input.validity.valid ? "" : input.validationMessage);
+  }
+
+  function parseDate(input) {
+    if (!input || !input.value.trim()) return null;
+
+    const value = input.value.trim();
+    let year;
+    let month;
+    let day;
+
+    // Date input values are stored as YYYY-MM-DD.
+    if (input.type === "date" || /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      [year, month, day] = value.split("-").map(Number);
+    } else {
+      // Also support text inputs formatted as DD-MM-YYYY.
+      const match = value.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+      if (!match) return null;
+
+      [, day, month, year] = match.map(Number);
+    }
+
+    const date = new Date(year, month - 1, day);
+
+    if (
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day
+    ) {
+      return null;
+    }
+
+    return date.getTime();
+  }
+
+function validateDateOrder() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayTime = today.getTime();
+
+  // These are expiry/renewal dates: an already expired date is invalid.
+  const expiryFields = [
+    ["insurance_expiry", "Insurance Expiry Date"],
+    ["roadtax_last", "Road Tax Last Date"],
+    ["permit_last", "Permit Last Date"],
+    ["puc_last", "PUC Last Date"],
+    ["reg_to", "Registration Valid To"],
+    ["fitness_end", "Fitness Certificate End Date"]
+  ];
+
+  expiryFields.forEach(([name, label]) => {
+    const input = getField(name);
+    if (!input || !input.value.trim()) return;
+
+    const date = parseDate(input);
+
+    if (date === null) {
+      input.setCustomValidity(`Enter a valid ${label.toLowerCase()}.`);
+    } else if (date < todayTime) {
+      input.setCustomValidity(`${label} cannot be before today.`);
+    }
+  });
+
+  // A start date cannot be in the future.
+  [
+    ["insurance_start", "Insurance Start Date"],
+    ["reg_from", "Registration Valid From"]
+  ].forEach(([name, label]) => {
+    const input = getField(name);
+    if (!input || !input.value.trim()) return;
+
+    const date = parseDate(input);
+
+    if (date === null) {
+      input.setCustomValidity(`Enter a valid ${label.toLowerCase()}.`);
+    } else if (date > todayTime) {
+      input.setCustomValidity(`${label} cannot be in the future.`);
+    }
+  });
+
+  // End dates must not be before their corresponding start dates.
+  [
+    [
+      "insurance_start",
+      "insurance_expiry",
+      "Insurance Expiry Date must be on or after Insurance Start Date."
+    ],
+    [
+      "reg_from",
+      "reg_to",
+      "Registration Valid To must be on or after Registration Valid From."
+    ]
+  ].forEach(([startName, endName, message]) => {
+    const start = getField(startName);
+    const end = getField(endName);
+    if (!start || !end || !start.value.trim() || !end.value.trim()) return;
+
+    const startDate = parseDate(start);
+    const endDate = parseDate(end);
+
+    if (startDate !== null && endDate !== null && endDate < startDate) {
+      end.setCustomValidity(message);
+    }
+  });
+}
+
+  function validateEverything() {
+    const controls = getControls();
+
+    controls.forEach(validateField);
+    validateDateOrder();
+
+    // Refresh visible messages after cross-field date validation.
+    controls.forEach(input => {
+      showError(input, input.validity.valid ? "" : input.validationMessage);
+    });
+
+    return controls;
+  }
+
+  function showStep(index) {
+    currentStep = index;
+
+    steps.forEach((step, stepIndex) => {
+      step.classList.toggle("d-none", stepIndex !== index);
+    });
+
+    tabs.forEach((tab, tabIndex) => {
+      tab.classList.toggle("active", tabIndex === index);
+    });
+
+    previousButton.style.display =
+      index === 0 ? "none" : "inline-block";
+
+    nextButton.textContent =
+      index === steps.length - 1 ? "Finish" : "Next";
+  }
+
+  function validateCurrentStep() {
+    const controls = validateEverything();
+    const invalid = controls.find(input =>
+      steps[currentStep].contains(input) && !input.validity.valid
+    );
+
+    if (!invalid) return true;
+
+    invalid.reportValidity();
+    invalid.focus();
+    return false;
+  }
+
+  function validateAllSteps() {
+    const controls = validateEverything();
+    const invalid = controls.find(input => !input.validity.valid);
+
+    if (!invalid) return true;
+
+    const invalidStep = steps.findIndex(step => step.contains(invalid));
+    if (invalidStep >= 0) showStep(invalidStep);
+
+    invalid.reportValidity();
+    invalid.focus();
+    return false;
+  }
+
+  // Update errors while fields are edited.
+  getControls().forEach(input => {
+    ["input", "change", "blur"].forEach(eventName => {
+      input.addEventListener(eventName, () => {
+        validateEverything();
+      });
+    });
+  });
+
+  nextButton.addEventListener("click", () => {
+    if (!validateCurrentStep()) return;
+
+    if (currentStep < steps.length - 1) {
+      showStep(currentStep + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (validateAllSteps()) {
+      form.requestSubmit();
+    }
+  });
+
+  previousButton.addEventListener("click", () => {
+    if (currentStep > 0) showStep(currentStep - 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => {
+      if (index <= currentStep) {
+        showStep(index);
+        return;
       }
 
-      // initialize
-      show(current);
-
-      // tab click
-      tabs.forEach((t, idx) => {
-        t.addEventListener('click', () => {
-          current = idx;
-          show(current);
-        });
-      });
-
-      // prev/next
-      btnPrev.addEventListener('click', () => {
-        if (current > 0) current--;
-        show(current);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-
-      btnNext.addEventListener('click', () => {
-        if (current < total - 1) {
-          current++;
-          show(current);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        } else {
-          document.getElementById('vehicleForm').submit();
-        }
-      });
-
-      // Back button - you can replace location or logic as needed
-      btnBack.addEventListener('click', () => {
-        window.history.back();
-      });
-
-      // Save / Cancel
-      document.getElementById('cancelBtn').addEventListener('click', () => {
-       if (confirm('Cancel without saving?')) {
-        window.location.href = "{% url 'manage_vehicles' %}"; // redirect back
-        }
-       });
-
-      // Drag & drop / click for upload-card
-      document.querySelectorAll('.upload-card').forEach(card => {
-        const input = card.querySelector('.file-input');
-
-        card.addEventListener('click', () => input.click() );
-
-        // drag events
-        ['dragenter','dragover'].forEach(e => {
-          card.addEventListener(e, (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            card.style.borderColor = '#2ea44f';
-          });
-        });
-        ['dragleave','drop'].forEach(e => {
-          card.addEventListener(e, (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            card.style.borderColor = '';
-          });
-        });
-
-        card.addEventListener('drop', (ev) => {
-          const f = ev.dataTransfer.files && ev.dataTransfer.files[0];
-          if (f) handleFileSelected(f, card);
-        });
-
-        input.addEventListener('change', (ev) => {
-          const f = ev.target.files && ev.target.files[0];
-          if (f) handleFileSelected(f, card);
-        });
-      });
-
-      function handleFileSelected(file, card) {
-        // show preview thumbnail inside box
-        if (!file.type.startsWith('image/')) {
-          alert('Please upload an image file.');
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          card.innerHTML = ''; // replace contents with preview
-          const img = document.createElement('img');
-          img.src = e.target.result;
-          img.style.maxWidth = '100%';
-          img.style.maxHeight = '110px';
-          img.style.borderRadius = '4px';
-          img.style.objectFit = 'cover';
-          card.appendChild(img);
-        };
-        reader.readAsDataURL(file);
+      while (currentStep < index) {
+        if (!validateCurrentStep()) return;
+        showStep(currentStep + 1);
       }
+    });
+  });
 
-    })();
-  </script>
+  saveButton.addEventListener("click", () => {
+    if (validateAllSteps()) form.requestSubmit();
+  });
+
+  form.addEventListener("submit", event => {
+    if (!validateAllSteps()) event.preventDefault();
+  });
+
+  backButton.addEventListener("click", () => {
+    window.history.back();
+  });
+
+  cancelButton.addEventListener("click", () => {
+    if (confirm("Cancel without saving?")) {
+      window.location.href = "{% url 'manage_vehicles' %}";
+    }
+  });
+
+  showStep(0);
+})();
+</script>
 </body>
 </html>
 

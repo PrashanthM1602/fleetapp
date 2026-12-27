@@ -13,7 +13,7 @@ from django.shortcuts import render, get_object_or_404
 from .models import InspectionRequest
 from .forms import InspectionRequestForm,VehicleForm
 from django.http import HttpResponse
-from datetime import date
+from datetime import date, timedelta
 from django.http import JsonResponse
 from social_django.models import UserSocialAuth
 from rest_framework.decorators import api_view
@@ -21,10 +21,23 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.permissions import IsAuthenticated
-
+from django.contrib.auth.decorators import login_not_required
+from django.views.decorators.cache import cache_page
+from django.core.cache import cache
+from django.contrib import messages
+from django.contrib.auth.decorators import permission_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+from django.contrib.auth.decorators import login_required
+from .forms import OtherExpenseRecordForm
+from .models import OtherExpenseRecord
 
 
 # login Page
+@login_not_required
 def login(request):
    return render(request, 'login.html')
 
@@ -46,6 +59,7 @@ def dashboard(request):
         'profile_pic': profile_pic
     })
 
+@cache_page(30)
 def service_alert_data(request):
     today = now().date()
 
@@ -76,6 +90,7 @@ def service_alert_data(request):
         ]
     })
 
+@cache_page(30)
 def inspection_alerts(request):
     qs = InspectionRequest.objects.all()
 
@@ -106,6 +121,7 @@ def inspection_alerts(request):
         ]
     })
 
+@cache_page(30)
 def fuel_alerts(request):
     reports = FuelReport.objects.order_by('-fueling_date')[:30]
 
@@ -150,25 +166,40 @@ def fuel_alerts(request):
         "fuels": rows
     })
 
+@cache_page(30)
 def dashboard_counts(request):
-    try:
-        data = {
-            "vendors": Vendor.objects.count(),
-            "items": Item.objects.count(),
-            "inspections": InspectionRequest.objects.count()-1,
-            "vehicles": Vehicle.objects.count(),
-            "fitness": Vehicle.objects.count()-7,
-            "permit": Vehicle.objects.count()-9,
+    today = timezone.localdate()
+    cutoff = today + timedelta(days=5)
 
-            "fueling_alerts": FuelReport.objects.count(),  # change later if you have FuelReport
-            "purchases": PurchaseItem.objects.count(),
-            "services": Service.objects.count(),
-            "quotations": Quotation.objects.count()-1,
-        }
-        return JsonResponse(data)
-    except Exception as e:
-        # ✅ helps debug — sends the actual error message as JSON
-        return JsonResponse({"error": str(e)}, status=500)
+    # Include expired dates and dates from today through the next five days.
+    def due_soon_or_expired(date_field):
+        return Vehicle.objects.filter(
+            **{
+                f"{date_field}__isnull": False,
+                f"{date_field}__lte": cutoff,
+            }
+        ).count()
+
+    data = {
+        "vendors": Vendor.objects.count(),
+        "items": Item.objects.count(),
+        "inspections": InspectionRequest.objects.count(),
+        "vehicles": Vehicle.objects.count(),
+
+        "insurance": due_soon_or_expired("insurance_expiry"),
+        "registrations": due_soon_or_expired("reg_to"),
+        "roadtax": due_soon_or_expired("roadtax_last"),
+        "puc": due_soon_or_expired("puc_last"),
+        "permit": due_soon_or_expired("permit_last"),
+        "fitness": due_soon_or_expired("fitness_end"),
+
+        "fueling_alerts": FuelReport.objects.count(),
+        "purchases": PurchaseItem.objects.count(),
+        "services": Service.objects.count(),
+        "quotations": Quotation.objects.count(),
+    }
+
+    return JsonResponse(data)
     
 # List All Parts
 def manageparts(request):
@@ -1144,10 +1175,12 @@ def approved_quotations(request):
 
 # ---------- 1. List All Vehicles ----------
 def manage_vehicles(request):
-    vehicles = Vehicle.objects.all().order_by('-created_date')
-    context = {'vehicles': vehicles}
-    return render(request, 'vehiclelist.html', context)
-
+    vehicles = cache.get_or_set(
+        "vehicle-list:v1",
+        lambda: list(Vehicle.objects.all().order_by("-created_date")),
+        timeout=30,
+    )
+    return render(request, "vehiclelist.html", {"vehicles": vehicles})
 
 # ---------- 2. Vehicle Details ----------
 def vehicle_details(request, vehicle_id):
@@ -1172,6 +1205,7 @@ def add_vehicle(request):
             vehicle = form.save(commit=False)
             vehicle.created_by = request.user.username if request.user.is_authenticated else 'Anonymous'
             vehicle.save()
+            cache.delete("vehicle-list:v1")
             return redirect('manage_vehicles')
         else:
             # Pass errors to template for debugging
@@ -1189,6 +1223,7 @@ def edit_vehicle(request, vehicle_id):
         form = VehicleForm(request.POST, request.FILES, instance=vehicle)
         if form.is_valid():
             form.save()
+            cache.delete("vehicle-list:v1")
             return redirect('manage_vehicles')
         else:
             # Pass errors to template
@@ -1203,6 +1238,7 @@ def edit_vehicle(request, vehicle_id):
 def delete_vehicle(request, vehicle_id):
     vehicle = get_object_or_404(Vehicle, id=vehicle_id)
     vehicle.delete()
+    cache.delete("vehicle-list:v1")
     return redirect('manage_vehicles')
 
 
@@ -1330,74 +1366,208 @@ def delete_review(request, review_id):
 
 # ---------- 1. List All Other Expenses ----------
 def manage_other_expenses(request):
-    # Get all expenses from database, newest first
-    other_expenses = OtherExpenseRecord.objects.all().order_by('-exp_created_timestamp')
+    is_manager = request.user.has_perm(
+        "fleetapp.approve_other_expense"
+    )
 
-    context = {
-        'other_expenses': other_expenses
-    }
-    return render(request, 'otherexpenses.html', context)
+    if request.method == "POST" and not is_manager:
+        form = OtherExpenseRecordForm(request.POST, request.FILES)
+
+        if form.is_valid():
+            expense = form.save(commit=False)
+
+            # Never trust a creator name or status sent by the browser.
+            expense.exp_created_user = request.user
+            expense.exp_created_person = request.user.get_username()
+            expense.approval_status = "pending"
+            expense.exp_reviewed_by = None
+            expense.exp_reviewed_at = None
+            expense.exp_rejection_reason = ""
+            expense.save()
+
+            messages.success(
+                request,
+                "Expense submitted for manager approval.",
+            )
+            return redirect("manage_other_expenses")
+    else:
+        form = OtherExpenseRecordForm()
+
+    if is_manager:
+        expenses = (
+            OtherExpenseRecord.objects
+            .select_related("exp_created_user", "exp_reviewed_by")
+            .order_by("-exp_created_timestamp")
+        )
+        pending_expenses = expenses.filter(
+            approval_status="pending"
+        ).exclude(exp_created_user=request.user)
+    else:
+        expenses = (
+            OtherExpenseRecord.objects
+            .filter(exp_created_user=request.user)
+            .select_related("exp_reviewed_by")
+            .order_by("-exp_created_timestamp")
+        )
+        pending_expenses = OtherExpenseRecord.objects.none()
+
+    return render(request, "otherexpenses.html", {
+    "other_expenses": expenses,
+    "form": form,
+    "is_expense_manager": is_manager,
+    "pending_expenses": pending_expenses,
+})
+
+
+@transaction.atomic
+def _review_expense(request, expense_id, decision, reason=""):
+    expense = get_object_or_404(
+        OtherExpenseRecord.objects.select_for_update(),
+        pk=expense_id,
+    )
+
+    # The username check also helps protect older rows whose new
+    # exp_created_user field is still empty.
+    is_own_expense = (
+        expense.exp_created_user_id == request.user.id
+        or expense.exp_created_person == request.user.get_username()
+    )
+    if is_own_expense:
+        raise PermissionDenied("You cannot review your own expense.")
+
+    if expense.approval_status != "pending":
+        raise ValidationError("This expense has already been reviewed.")
+
+    if decision == "rejected" and not reason.strip():
+        raise ValidationError("A rejection reason is required.")
+
+    expense.approval_status = decision
+    expense.exp_reviewed_by = request.user
+    expense.exp_reviewed_at = timezone.now()
+    expense.exp_rejection_reason = (
+        reason.strip() if decision == "rejected" else ""
+    )
+    expense.save()
+    return expense
+
+
+@permission_required(
+    "fleetapp.approve_other_expense",
+    raise_exception=True,
+)
+@require_POST
+def approve_other_expense(request, expense_id):
+    try:
+        _review_expense(request, expense_id, "approved")
+        messages.success(request, "Expense approved.")
+    except (PermissionDenied, ValidationError) as error:
+        messages.error(request, str(error))
+
+    return redirect("manage_other_expenses")
+
+
+@permission_required(
+    "fleetapp.approve_other_expense",
+    raise_exception=True,
+)
+@require_POST
+def reject_other_expense(request, expense_id):
+    reason = request.POST.get("reason", "").strip()
+
+    try:
+        _review_expense(
+            request,
+            expense_id,
+            "rejected",
+            reason,
+        )
+        messages.success(request, "Expense rejected.")
+    except (PermissionDenied, ValidationError) as error:
+        messages.error(request, str(error))
+
+    return redirect("manage_other_expenses")
+
+def is_expense_manager(user):
+    return user.has_perm("fleetapp.approve_other_expense")
 
 
 # ---------- 2. Add Other Expense ----------
+@login_required
+@require_POST
 def add_other_expense(request):
-    if request.method == 'POST':
-        OtherExpenseRecord.objects.create(
-            exp_reference_no = request.POST.get('exp_reference_no'),
-            exp_date_recorded = request.POST.get('exp_date_recorded'),
-            exp_vehicle_tag = request.POST.get('exp_vehicle_tag'),
-            exp_category_label = request.POST.get('exp_category_label'),
-            exp_description_title = request.POST.get('exp_description_title'),
-            exp_total_value = request.POST.get('exp_total_value') or 0,
-            exp_odometer_reading = request.POST.get('exp_odometer_reading') or 0,
-            exp_bill_number = request.POST.get('exp_bill_number'),
-            exp_bill_attachment = request.FILES.get('exp_bill_attachment'),
-            exp_driver_ref = request.POST.get('exp_driver_ref'),
-            exp_created_person = request.POST.get('exp_created_person'),
-        )
-        return redirect('manage_other_expenses')
+    if is_expense_manager(request.user):
+        raise PermissionDenied("Managers cannot add expenses.")
+    form = OtherExpenseRecordForm(request.POST, request.FILES)
+
+    if not form.is_valid():
+        for errors in form.errors.values():
+            messages.error(request, " ".join(errors))
+        return redirect("manage_other_expenses")
+
+    expense = form.save(commit=False)
+
+    # Set identity and approval data on the server.
+    expense.exp_created_user = request.user
+    expense.exp_created_person = request.user.get_username()
+    expense.approval_status = "pending"
+    expense.exp_reviewed_by = None
+    expense.exp_reviewed_at = None
+    expense.exp_rejection_reason = ""
+    expense.save()
+
+    messages.success(request, "Expense submitted for manager approval.")
+    return redirect("manage_other_expenses")
 
 
 # ---------- 3. Edit Other Expense ----------
+@login_required
+@require_POST
 def edit_other_expense(request, pk):
-    expense = get_object_or_404(OtherExpenseRecord, pk=pk)
+    if is_expense_manager(request.user):
+        messages.error(request, "Managers cannot edit expenses.")
+        return redirect("manage_other_expenses")
 
-    if request.method == 'POST':
-        expense.exp_reference_no = request.POST.get('exp_reference_no')
-        
-        # Handle empty date properly
-        exp_date_recorded = request.POST.get('exp_date_recorded')
-        if exp_date_recorded:
-            expense.exp_date_recorded = exp_date_recorded
-        else:
-            expense.exp_date_recorded = None  # Avoid invalid date format
+    expense = get_object_or_404(
+        OtherExpenseRecord,
+        pk=pk,
+        exp_created_user=request.user,
+        approval_status="pending",
+    )
 
-        expense.exp_vehicle_tag = request.POST.get('exp_vehicle_tag')
-        expense.exp_category_label = request.POST.get('exp_category_label')
-        expense.exp_description_title = request.POST.get('exp_description_title')
-        expense.exp_total_value = request.POST.get('exp_total_value') or 0
-        expense.exp_odometer_reading = request.POST.get('exp_odometer_reading') or 0
-        expense.exp_bill_number = request.POST.get('exp_bill_number')
+    form = OtherExpenseRecordForm(
+        request.POST,
+        request.FILES,
+        instance=expense,
+    )
 
-        # Update file only if a new file is uploaded
-        if request.FILES.get('exp_bill_attachment'):
-            expense.exp_bill_attachment = request.FILES.get('exp_bill_attachment')
+    if not form.is_valid():
+        messages.error(request, form.errors.as_text())
+        return redirect("manage_other_expenses")
 
-        expense.exp_driver_ref = request.POST.get('exp_driver_ref')
-        expense.exp_modified_person = request.POST.get('exp_modified_person')
-        expense.save()
-        return redirect('manage_other_expenses')
+    expense = form.save(commit=False)
+    expense.exp_modified_person = request.user.get_username()
+    expense.save()
 
-    context = {'expense': expense}
-    return render(request, 'edit_other_expense.html', context)
+    messages.success(request, "Expense updated")
 
 
-# ---------- 4. Delete Other Expense ----------
+@login_required
+@require_POST
 def delete_other_expense(request, pk):
-    expense = get_object_or_404(OtherExpenseRecord, pk=pk)
-    if request.method == 'POST':
-        expense.delete()
-        return redirect('manage_other_expenses')
+    if is_expense_manager(request.user):
+        messages.error(request, "Managers cannot delete expenses.")
+        return redirect("manage_other_expenses")
+
+    expense = get_object_or_404(
+        OtherExpenseRecord,
+        pk=pk,
+        exp_created_user=request.user,
+        approval_status="pending",
+    )
+
+    expense.delete()
+    messages.success(request, "Expense deleted.")
+    return redirect("manage_other_expenses")
     
 
 # ---------------------------------------------------------
@@ -1917,13 +2087,26 @@ def manage_puc(request):
     return render(request, 'PUC.html', context)
 
 def manage_permit(request):
-    vehicles = Vehicle.objects.all().order_by('permit_last')
-    today = date.today()
-    context = {
-        'vehicles': vehicles,
-        'today': today,
-    }
-    return render(request, 'permit.html', context)
+    today = timezone.localdate()
+    cutoff = today + timedelta(days=5)
+    vehicles = Vehicle.objects.all().order_by("permit_last")
+
+    for vehicle in vehicles:
+        expiry_date = vehicle.permit_last
+
+        if expiry_date is None:
+            vehicle.permit_status = "No Date"
+        elif expiry_date < today:
+            vehicle.permit_status = "Expired"
+        elif expiry_date <= cutoff:
+            vehicle.permit_status = "Expiring Soon"
+        else:
+            vehicle.permit_status = "Active"
+
+    return render(request, "permit.html", {
+        "vehicles": vehicles,
+        "today": today,
+    })
 
 def manage_fitness(request):
     vehicles = Vehicle.objects.all().order_by('fitness_end')

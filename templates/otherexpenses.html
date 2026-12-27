@@ -287,6 +287,71 @@ body::after {
   padding: 0;
 }
 
+.expense-action-cell {
+  min-width: 340px;
+  vertical-align: middle;
+}
+
+.expense-review-actions {
+  display: grid;
+  grid-template-columns: 90px minmax(220px, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.expense-review-actions form {
+  margin: 0;
+}
+
+.expense-review-actions .reject-form {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.expense-review-actions .form-control {
+  height: 36px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+
+.expense-review-actions .btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.expense-review-actions .approve-button {
+  width: 100%;
+  background: #16834a;
+  border-color: #16834a;
+}
+
+.expense-review-actions .approve-button:hover {
+  background: #116b3b;
+  border-color: #116b3b;
+}
+
+.expense-review-actions .reject-button {
+  background: #c83e4d;
+  border-color: #c83e4d;
+}
+
+.expense-review-actions .reject-button:hover {
+  background: #a92e3c;
+  border-color: #a92e3c;
+}
+
+.owner-expense-actions {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
     
   </style>
 </head>
@@ -399,40 +464,35 @@ body::after {
         </div>
     </div>
 </nav>
+
 <div class="container-fluid mt-4">
+  {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}">{{ message }}</div>
+  {% endfor %}
+
   <div class="d-flex justify-content-between align-items-center">
     <div class="page-title">Manage Other Expenses</div>
-    <button class="btn btn-add" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
-      <i class="bi bi-plus-circle"></i> Add New
-    </button>
+    {% if not is_expense_manager %}
+      <button type="button" class="btn btn-add" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
+        <i class="bi bi-plus-circle"></i> Add New
+      </button>
+    {% endif %}
   </div>
 
   <div class="card shadow-sm">
     <div class="card-body table-responsive">
-      <input type="text" class="form-control mb-2" placeholder="Search...">
-
+      <input type="text" id="expenseSearch" class="form-control mb-2" placeholder="Search...">
       <table class="table table-bordered">
         <thead class="table-light text-center">
           <tr>
-            <th>S.No.</th>
-            <th>Reference No</th>
-            <th>Date</th>
-            <th>Vehicle</th>
-            <th>Category</th>
-            <th>Description</th>
-            <th>Total Value</th>
-            <th>Odometer</th>
-            <th>Bill No</th>
-            <th>Bill File</th>
-            <th>Driver</th>
-            <th>Created By</th>
-            <th>Created On</th>
-            <th>Action</th>
+            <th>S.No.</th><th>Reference No</th><th>Date</th><th>Vehicle</th><th>Category</th>
+            <th>Description</th><th>Total Value</th><th>Odometer</th><th>Bill No</th><th>Bill File</th>
+            <th>Driver</th><th>Created By</th><th>Created On</th><th>Status</th><th>Review</th><th>Action</th>
           </tr>
         </thead>
         <tbody class="text-center align-middle">
           {% for exp in other_expenses %}
-          <tr>
+          <tr class="expense-row">
             <td>{{ forloop.counter }}</td>
             <td>{{ exp.exp_reference_no }}</td>
             <td>{{ exp.exp_date_recorded|date:"d-M-Y" }}</td>
@@ -440,135 +500,187 @@ body::after {
             <td>{{ exp.exp_category_label }}</td>
             <td>{{ exp.exp_description_title }}</td>
             <td>{{ exp.exp_total_value }}</td>
-            <td>{{ exp.exp_odometer_reading }}</td>
+            <td>{{ exp.exp_odometer_reading|default_if_none:"-" }}</td>
             <td>{{ exp.exp_bill_number }}</td>
             <td>
               {% if exp.exp_bill_attachment %}
                 <a href="{{ exp.exp_bill_attachment.url }}" target="_blank" class="btn btn-sm btn-outline-primary">View</a>
-              {% else %}
-                -
-              {% endif %}
+              {% else %}-{% endif %}
             </td>
             <td>{{ exp.exp_driver_ref }}</td>
             <td>{{ exp.exp_created_person }}</td>
             <td>{{ exp.exp_created_timestamp|date:"d-M-Y" }}</td>
             <td>
-              <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editExpenseModal{{ exp.id }}">
-                <i class="bi bi-pencil-square"></i>
-              </button>
-              <button class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteExpenseModal{{ exp.id }}">
-                <i class="bi bi-trash"></i>
-              </button>
+              {% if exp.approval_status == "approved" %}<span class="badge bg-success">Approved</span>
+              {% elif exp.approval_status == "rejected" %}<span class="badge bg-danger">Rejected</span>
+              {% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}
+            </td>
+            <td>
+              {% if exp.exp_reviewed_by %}
+                {{ exp.exp_reviewed_by.get_username }}
+                <br><small>{{ exp.exp_reviewed_at|date:"d-M-Y H:i" }}</small>
+                {% if exp.exp_rejection_reason %}<br><small>Reason: {{ exp.exp_rejection_reason }}</small>{% endif %}
+                {% if exp.exp_manager_note %}<br><small>Note: {{ exp.exp_manager_note }}</small>{% endif %}
+              {% else %}-{% endif %}
+            </td>
+            <td class="expense-action-cell text-center">
+              {% if exp.approval_status != "pending" %}
+                <span class="text-muted">No actions</span>
+              {% elif is_expense_manager and exp.exp_created_user_id != request.user.id %}
+                <form method="post" action="{% url 'approve_other_expense' exp.id %}" class="input-group input-group-sm mb-2" data-once>
+                  {% csrf_token %}
+                  <input type="text" name="note" maxlength="500" class="form-control" placeholder="Description (optional)">
+                  <button type="submit" class="btn btn-success">Approve</button>
+                </form>
+                <form method="post" action="{% url 'reject_other_expense' exp.id %}" class="input-group input-group-sm" data-once>
+                  {% csrf_token %}
+                  <input type="text" name="reason" maxlength="500" class="form-control" placeholder="Rejection reason" required>
+                  <button type="submit" class="btn btn-danger">Reject</button>
+                </form>
+              {% elif not is_expense_manager and exp.exp_created_user_id == request.user.id %}
+                <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editExpenseModal{{ exp.id }}" aria-label="Edit"><i class="bi bi-pencil-square"></i></button>
+                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteExpenseModal{{ exp.id }}" aria-label="Delete"><i class="bi bi-trash"></i></button>
+              {% else %}
+                <span class="text-muted">No actions</span>
+              {% endif %}
             </td>
           </tr>
-
-          <!-- Edit Expense Modal -->
-          <div class="modal fade" id="editExpenseModal{{ exp.id }}" tabindex="-1" aria-labelledby="editExpenseModalLabel{{ exp.id }}" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-              <div class="modal-content">
-                <form method="POST" action="{% url 'edit_other_expense' exp.id %}" enctype="multipart/form-data">
-                  {% csrf_token %}
-                  <div class="modal-header">
-                    <h5 class="modal-title">Edit Expense - {{ exp.exp_reference_no }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                  </div>
-                  <div class="modal-body">
-                    <div class="row g-3">
-                      <div class="col-md-4"><input name="exp_reference_no" type="text" class="form-control" value="{{ exp.exp_reference_no }}" required></div>
-                      <div class="col-md-4"><input name="exp_date_recorded" type="date" class="form-control" value="{{ exp.exp_date_recorded }}"></div>
-                      <div class="col-md-4"><input name="exp_vehicle_label" type="text" class="form-control" value="{{ exp.exp_vehicle_label }}"></div>
-                      <div class="col-md-4"><input name="exp_category_label" type="text" class="form-control" value="{{ exp.exp_category_label }}"></div>
-                      <div class="col-md-4"><input name="exp_description_title" type="text" class="form-control" value="{{ exp.exp_description_title }}"></div>
-                      <div class="col-md-4"><input name="exp_total_value" type="number" step="0.01" class="form-control" value="{{ exp.exp_total_value }}"></div>
-                      <div class="col-md-4"><input name="exp_odometer_reading" type="number" class="form-control" value="{{ exp.exp_odometer_reading }}"></div>
-                      <div class="col-md-4"><input name="exp_bill_number" type="text" class="form-control" value="{{ exp.exp_bill_number }}"></div>
-                      <div class="col-md-4">
-                        <label class="form-label">Upload Bill</label>
-                        <input name="exp_bill_attachment" type="file" class="form-control">
-                        {% if exp.exp_bill_attachment %}
-                          <a href="{{ exp.exp_bill_attachment.url }}" target="_blank" class="small text-primary">View Current</a>
-                        {% endif %}
-                      </div>
-                      <div class="col-md-4"><input name="exp_driver_ref" type="text" class="form-control" value="{{ exp.exp_driver_ref }}"></div>
-                      <div class="col-md-4"><input name="exp_modified_person" type="text" class="form-control" placeholder="Modified By"></div>
-                    </div>
-                  </div>
-                  <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Changes</button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </div>
-
-          <!-- Delete Expense Modal -->
-          <div class="modal fade" id="deleteExpenseModal{{ exp.id }}" tabindex="-1" aria-labelledby="deleteExpenseModalLabel{{ exp.id }}" aria-hidden="true">
-            <div class="modal-dialog">
-              <div class="modal-content">
-                <form method="POST" action="{% url 'delete_other_expense' exp.id %}">
-                  {% csrf_token %}
-                  <div class="modal-header">
-                    <h5 class="modal-title">Delete Expense</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                  </div>
-                  <div class="modal-body">
-                    Are you sure you want to delete expense <strong>{{ exp.exp_reference_no }}</strong>?
-                  </div>
-                  <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger">Delete</button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </div>
-
+          {% empty %}
+          <tr><td colspan="16" class="text-center">No expenses found</td></tr>
           {% endfor %}
-          {% if other_expenses|length == 0 %}
-            <tr><td colspan="14" class="text-center">No expenses found</td></tr>
-          {% endif %}
         </tbody>
       </table>
     </div>
   </div>
 </div>
 
-<!-- Add Expense Modal -->
-<div class="modal fade" id="addExpenseModal" tabindex="-1" aria-labelledby="addExpenseModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <form method="POST" action="{% url 'add_other_expense' %}" enctype="multipart/form-data">
-        {% csrf_token %}
-        <div class="modal-header">
-          <h5 class="modal-title">Add New Expense</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+{% if not is_expense_manager %}
+  {% for exp in other_expenses %}
+    {% if exp.approval_status == "pending" %}
+    <div class="modal fade" id="editExpenseModal{{ exp.id }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <form method="post" action="{% url 'edit_other_expense' exp.id %}" enctype="multipart/form-data" data-once>
+            {% csrf_token %}
+            <div class="modal-header">
+              <h5 class="modal-title">Edit Expense - {{ exp.exp_reference_no }}</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-md-4"><label class="form-label">Reference No</label><input name="exp_reference_no" class="form-control" maxlength="50" value="{{ exp.exp_reference_no }}" required></div>
+                <div class="col-md-4"><label class="form-label">Date</label><input name="exp_date_recorded" type="date" class="form-control" value="{{ exp.exp_date_recorded|date:'Y-m-d' }}" required></div>
+                <div class="col-md-4"><label class="form-label">Vehicle Name</label><input name="exp_vehicle_label" class="form-control" maxlength="100" value="{{ exp.exp_vehicle_label }}" required></div>
+                <div class="col-md-4"><label class="form-label">Vehicle Tag</label><input name="exp_vehicle_tag" class="form-control" maxlength="100" value="{{ exp.exp_vehicle_tag|default_if_none:'' }}"></div>
+                <div class="col-md-4"><label class="form-label">Category</label><input name="exp_category_label" class="form-control" maxlength="100" value="{{ exp.exp_category_label }}" required></div>
+                <div class="col-md-4"><label class="form-label">Description</label><input name="exp_description_title" class="form-control" maxlength="200" value="{{ exp.exp_description_title }}" required></div>
+                <div class="col-md-4"><label class="form-label">Total Amount</label><input name="exp_total_value" type="number" min="0.01" step="0.01" class="form-control" value="{{ exp.exp_total_value }}" required></div>
+                <div class="col-md-4"><label class="form-label">Odometer</label><input name="exp_odometer_reading" type="number" min="0" step="1" class="form-control" value="{{ exp.exp_odometer_reading|default_if_none:'' }}"></div>
+                <div class="col-md-4"><label class="form-label">Bill Number</label><input name="exp_bill_number" class="form-control" maxlength="100" value="{{ exp.exp_bill_number }}" required></div>
+                <div class="col-md-4">
+                  <label class="form-label">Upload Bill</label>
+                  <input name="exp_bill_attachment" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control">
+                  {% if exp.exp_bill_attachment %}<a href="{{ exp.exp_bill_attachment.url }}" target="_blank" class="small">View Current</a>{% endif %}
+                </div>
+                <div class="col-md-4"><label class="form-label">Driver Reference</label><input name="exp_driver_ref" class="form-control" maxlength="100" value="{{ exp.exp_driver_ref }}" required></div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+          </form>
         </div>
-        <div class="modal-body">
-          <div class="row g-3">
-            <div class="col-md-4"><input name="exp_reference_no" type="text" class="form-control" placeholder="Reference No" required></div>
-            <div class="col-md-4"><input name="exp_date_recorded" type="date" class="form-control"></div>
-            <div class="col-md-4"><input name="exp_vehicle_tag" type="text" class="form-control" placeholder="Vehicle Name" required></div> 
-            <div class="col-md-4"><input name="exp_category_label" type="text" class="form-control" placeholder="Category"></div>
-            <div class="col-md-4"><input name="exp_description_title" type="text" class="form-control" placeholder="Description"></div>
-            <div class="col-md-4"><input name="exp_total_value" type="number" step="0.01" class="form-control" placeholder="Total Amount"></div>
-            <div class="col-md-4"><input name="exp_odometer_reading" type="number" class="form-control" placeholder="Odometer"></div>
-            <div class="col-md-4"><input name="exp_bill_number" type="text" class="form-control" placeholder="Bill Number"></div>
-            <div class="col-md-4"><label class="form-label">Upload Bill</label><input name="exp_bill_attachment" type="file" class="form-control"></div>
-            <div class="col-md-4"><input name="exp_driver_ref" type="text" class="form-control" placeholder="Driver Reference"></div>
-            <div class="col-md-4"><input name="exp_created_person" type="text" class="form-control" placeholder="Created By"></div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="deleteExpenseModal{{ exp.id }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <form method="post" action="{% url 'delete_other_expense' exp.id %}" data-once>
+            {% csrf_token %}
+            <div class="modal-body">Are you sure you want to delete expense <strong>{{ exp.exp_reference_no }}</strong>?</div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-danger">Delete</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  {% endfor %}
+
+  <div class="modal fade" id="addExpenseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <form method="post" action="{% url 'add_other_expense' %}" enctype="multipart/form-data" data-once>
+          {% csrf_token %}
+          <div class="modal-header">
+            <h5 class="modal-title">Add New Expense</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Expense</button>
-        </div>
-      </form>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-4"><label class="form-label">Reference No</label><input name="exp_reference_no" class="form-control" maxlength="50" required></div>
+              <div class="col-md-4"><label class="form-label">Date</label><input name="exp_date_recorded" type="date" class="form-control" required></div>
+              <div class="col-md-4"><label class="form-label">Vehicle Name</label><input name="exp_vehicle_label" class="form-control" maxlength="100" required></div>
+              <div class="col-md-4"><label class="form-label">Vehicle Tag</label><input name="exp_vehicle_tag" class="form-control" maxlength="100"></div>
+              <div class="col-md-4"><label class="form-label">Category</label><input name="exp_category_label" class="form-control" maxlength="100" required></div>
+              <div class="col-md-4"><label class="form-label">Description</label><input name="exp_description_title" class="form-control" maxlength="200" required></div>
+              <div class="col-md-4"><label class="form-label">Total Amount</label><input name="exp_total_value" type="number" min="0.01" step="0.01" class="form-control" required></div>
+              <div class="col-md-4"><label class="form-label">Odometer</label><input name="exp_odometer_reading" type="number" min="0" step="1" class="form-control"></div>
+              <div class="col-md-4"><label class="form-label">Bill Number</label><input name="exp_bill_number" class="form-control" maxlength="100" required></div>
+              <div class="col-md-4"><label class="form-label">Upload Bill</label><input name="exp_bill_attachment" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control"></div>
+              <div class="col-md-4"><label class="form-label">Driver Reference</label><input name="exp_driver_ref" class="form-control" maxlength="100" required></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Expense</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
-</div>
+{% endif %}
 
-<!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Stop repeat submits
+  document.querySelectorAll("form[data-once]").forEach(form => {
+    form.addEventListener("submit", event => {
+      if (form.dataset.sent) { event.preventDefault(); return; }
+      form.dataset.sent = "1";
+      setTimeout(() => form.querySelector('button[type="submit"]').disabled = true);
+    });
+  });
+  window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+
+  // No future dates
+  document.querySelectorAll('input[name="exp_date_recorded"]').forEach(input => {
+    input.max = new Date().toLocaleDateString("en-CA");
+  });
+
+  // Bill file type and size
+  document.querySelectorAll('input[type="file"]').forEach(input => {
+    input.addEventListener("change", () => {
+      const file = input.files[0];
+      let message = "";
+      if (file && !/\.(pdf|jpe?g|png)$/i.test(file.name)) message = "Use a PDF, JPG or PNG file.";
+      else if (file && file.size > 10 * 1024 * 1024) message = "File must be 10 MB or smaller.";
+      input.setCustomValidity(message);
+      input.reportValidity();
+    });
+  });
+
+  // Search box
+  document.getElementById("expenseSearch").addEventListener("input", event => {
+    const term = event.target.value.toLowerCase();
+    document.querySelectorAll(".expense-row").forEach(row => {
+      row.hidden = !row.textContent.toLowerCase().includes(term);
+    });
+  });
+</script>
 </body>
 </html>

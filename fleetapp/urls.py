@@ -12,7 +12,7 @@ from .views import (
 from .views import check_driver_code,   driver_login_jwt,driver_profile
 
 urlpatterns=[
-    path('',views.login,name='login'),
+    # path('',views.login,name='login'),
     path('dashboard/',views.dashboard,name='dashboard'),
     path("dashboard-counts/", views.dashboard_counts, name="dashboard_counts"),
     path("alerts/services/",views.service_alert_data,name="service_alerts"),
@@ -115,5 +115,19 @@ urlpatterns=[
     path('api/jwt-login/', driver_login_jwt),
     path('api/driver-profile/', driver_profile),
     path("api/update-location/", views.update_location),
-
+    path(
+    "other-expenses/",
+    views.manage_other_expenses,
+    name="manage_other_expenses",
+),
+path(
+    "other-expenses/<int:expense_id>/approve/",
+    views.approve_other_expense,
+    name="approve_other_expense",
+),
+path(
+    "other-expenses/<int:expense_id>/reject/",
+    views.reject_other_expense,
+    name="reject_other_expense",
+),
 ]

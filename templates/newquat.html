@@ -352,106 +352,225 @@ body::after {
       {% if quotation %} Edit Quotation {% else %} Add New Quotation {% endif %}
     </div>
 
-    <form method="POST">
-      {% csrf_token %}
-      <div class="row g-3">
+   <form id="quotationForm" method="POST" novalidate>
+  {% csrf_token %}
 
-        <!-- Quotation No -->
-        <div class="col-md-6">
-          <div class="form-floating">
-            <input type="text" name="inspectionCode" class="form-control"
-                   placeholder="Inspection Code"
-                   value="{{ quotation.inspection_code|default:'' }}" required>
-            <label>Inspection Code</label>
-          </div>
-        </div>
-
-        <!-- Quotation Date -->
-        <div class="col-md-6">
-          <div class="form-floating">
-            <input type="date" name="quotationDate" class="form-control"
-                   value="{{ quotation.quotation_date|date:'Y-m-d'|default:'' }}" required>
-            <label>Quotation Date</label>
-          </div>
-        </div>
-
-        <!-- Vehicle Name -->
-        <div class="col-md-6">
-          <div class="form-floating">
-            <input type="text" name="vehicleName" class="form-control"
-                   placeholder="Vehicle Name"
-                   value="{{ quotation.vehicle_name|default:'' }}" required>
-            <label>Vehicle Name</label>
-          </div>
-        </div>
-
-        <!-- Part Category -->
-        <div class="col-md-6">
-          <div class="form-floating">
-            <select class="form-select" name="plate_no" required>
-              <option value="Engine and Mechanical" {% if quotation.plate_no == "Engine and Mechanical" %}selected{% endif %}>Engine and Mechanical</option>
-              <option value="Electrical and Lighting" {% if quotation.plate_no == "Electrical and Lighting" %}selected{% endif %}>Electrical and Lighting</option>
-              <option value="Suspension and steering" {% if quotation.plate_no == "Suspension and steering" %}selected{% endif %}>Suspension and steering</option>
-              <option value="Braking System" {% if quotation.plate_no == "Braking System" %}selected{% endif %}>Braking System</option>
-            </select>
-            <label>Part Category Type</label>
-          </div>
-        </div>
-
-        <!-- Inspection Code -->
-        
-
-        <!-- Status -->
-        <div class="col-md-6">
-          <div class="form-floating">
-            <select class="form-select" name="status">
-              <option value="Pending" {% if quotation.status == "Pending" %}selected{% endif %}>Pending</option>
-              <option value="Approved" {% if quotation.status == "Approved" %}selected{% endif %}>Approved</option>
-              <option value="Rejected" {% if quotation.status == "Rejected" %}selected{% endif %}>Rejected</option>
-            </select>
-            <label>Status</label>
-          </div>
-        </div>
-
-        <!-- Final Amount -->
-        <div class="col-12">
-          <div class="form-floating">
-            <input type="number" name="finalAmount" class="form-control"
-                   placeholder="Final Amount"
-                   value="{{ quotation.final_amount|default:'' }}" required>
-            <label>Final Amount</label>
-          </div>
-        </div>
-
-        <!-- Created By -->
-        <div class="col-md-6">
-          <div class="form-floating">
-            <input type="text" name="createdBy" class="form-control"
-                   placeholder="Created By"
-                   value="{{ quotation.created_by|default:'' }}" required>
-            <label>Created By</label>
-          </div>
-        </div>
-
-        <!-- Created Date -->
-        <div class="col-md-6">
-          <div class="form-floating">
-            <input type="date" name="createdDate" class="form-control"
-                   value="{{ quotation.created_date|date:'Y-m-d'|default:'' }}" required>
-            <label>Created Date</label>
-          </div>
-        </div>
-
-        <!-- Buttons -->
-        <div class="d-flex justify-content-end mt-4">
-          <button type="submit" class="btn btn-primary me-3 px-4">
-            {% if quotation %} Update {% else %} Save {% endif %}
-          </button>
-          <a href="{% url 'quatlist' %}" class="btn btn-secondary px-4">Cancel</a>
-        </div>
-
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="form-floating">
+        <input id="inspectionCode" type="text" name="inspectionCode"
+               class="form-control" placeholder="Inspection Code"
+               maxlength="100"
+               value="{{ quotation.inspection_code|default:'' }}" required>
+        <label for="inspectionCode">Inspection Code *</label>
       </div>
-    </form>
+    </div>
+
+    <div class="col-md-6">
+      <div class="form-floating">
+        <input id="quotationDate" type="date" name="quotationDate"
+               class="form-control"
+               value="{{ quotation.quotation_date|date:'Y-m-d'|default:'' }}"
+               required>
+        <label for="quotationDate">Quotation Date *</label>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="form-floating">
+        <input id="vehicleName" type="text" name="vehicleName"
+               class="form-control" placeholder="Vehicle Name"
+               maxlength="100"
+               value="{{ quotation.vehicle_name|default:'' }}" required>
+        <label for="vehicleName">Vehicle Name *</label>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="form-floating">
+        <select id="plateNo" class="form-select" name="plate_no" required>
+          <option value="">Select Part Category</option>
+          <option value="Engine and Mechanical"
+            {% if quotation.plate_no == "Engine and Mechanical" %}selected{% endif %}>
+            Engine and Mechanical
+          </option>
+          <option value="Electrical and Lighting"
+            {% if quotation.plate_no == "Electrical and Lighting" %}selected{% endif %}>
+            Electrical and Lighting
+          </option>
+          <option value="Suspension and steering"
+            {% if quotation.plate_no == "Suspension and steering" %}selected{% endif %}>
+            Suspension and steering
+          </option>
+          <option value="Braking System"
+            {% if quotation.plate_no == "Braking System" %}selected{% endif %}>
+            Braking System
+          </option>
+        </select>
+        <label for="plateNo">Part Category *</label>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="form-floating">
+        <select id="quotationStatus" class="form-select" name="status" required>
+          <option value="Pending"
+            {% if not quotation or quotation.status == "Pending" %}selected{% endif %}>
+            Pending
+          </option>
+          <option value="Approved"
+            {% if quotation.status == "Approved" %}selected{% endif %}>
+            Approved
+          </option>
+          <option value="Rejected"
+            {% if quotation.status == "Rejected" %}selected{% endif %}>
+            Rejected
+          </option>
+        </select>
+        <label for="quotationStatus">Status *</label>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="form-floating">
+        <input id="finalAmount" type="number" name="finalAmount"
+               class="form-control" placeholder="Final Amount"
+               min="0.01" max="99999999.99" step="0.01"
+               value="{{ quotation.final_amount|default:'' }}" required>
+        <label for="finalAmount">Final Amount *</label>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="form-floating">
+        <input id="createdBy" type="text" name="createdBy"
+               class="form-control" placeholder="Created By"
+               maxlength="100"
+               value="{{ quotation.created_by|default:'' }}" required>
+        <label for="createdBy">Created By *</label>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="form-floating">
+        <input id="createdDateDisplay" type="text" class="form-control"
+               value="{% if quotation %}{{ quotation.created_date|date:'d-m-Y' }}{% else %}{% now 'd-m-Y' %}{% endif %}"
+               readonly aria-readonly="true">
+        <label for="createdDateDisplay">Created Date (automatic)</label>
+      </div>
+    </div>
+
+    <div class="col-12 d-flex justify-content-end mt-4">
+      <button type="submit" class="btn btn-primary me-3 px-4">
+        {% if quotation %}Update{% else %}Save{% endif %}
+      </button>
+      <a href="{% url 'quatlist' %}" class="btn btn-secondary px-4">Cancel</a>
+    </div>
+  </div>
+</form>
   </div>
 </body>
+<script>
+(() => {
+  const form = document.getElementById("quotationForm");
+  if (!form) return;
+
+  const labels = {
+    inspectionCode: "Inspection Code",
+    quotationDate: "Quotation Date",
+    vehicleName: "Vehicle Name",
+    plate_no: "Part Category",
+    status: "Status",
+    finalAmount: "Final Amount",
+    createdBy: "Created By"
+  };
+
+  const feedback = new WeakMap();
+
+  function showError(input, message) {
+    let error = feedback.get(input);
+
+    if (!error) {
+      error = document.createElement("div");
+      error.className = "text-danger small mt-1";
+      error.setAttribute("role", "alert");
+
+      const container = input.closest(".form-floating") || input;
+      container.insertAdjacentElement("afterend", error);
+      feedback.set(input, error);
+    }
+
+    error.textContent = message;
+    error.hidden = !message;
+    input.classList.toggle("is-invalid", Boolean(message));
+    input.setAttribute("aria-invalid", message ? "true" : "false");
+  }
+
+  function validate(input) {
+    const label = labels[input.name] || "Field";
+    input.setCustomValidity("");
+
+    if (input.type === "text") {
+      input.value = input.value.trim();
+    }
+
+    if (input.required && !input.value.trim()) {
+      input.setCustomValidity("is required.");
+    }
+
+    if (input.name === "quotationDate" && input.value) {
+      const today = new Date();
+      const todayString = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+      ].join("-");
+
+      if (input.value > todayString) {
+        input.setCustomValidity("cannot be in the future.");
+      }
+    }
+
+    if (input.name === "finalAmount" && input.value !== "") {
+      const amount = Number(input.value);
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        input.setCustomValidity("must be greater than zero.");
+      } else if (amount > 99999999.99) {
+        input.setCustomValidity("cannot exceed 99,999,999.99.");
+      }
+    }
+
+    input.checkValidity();
+
+    const message = input.validity.valid
+      ? ""
+      : `${label}: ${input.validationMessage}`;
+
+    showError(input, message);
+    return input.validity.valid;
+  }
+
+  const fields = [
+    ...form.querySelectorAll("input[name], select[name]")
+  ].filter(input => input.name in labels);
+
+  fields.forEach(input => {
+    ["input", "change", "blur"].forEach(eventName => {
+      input.addEventListener(eventName, () => validate(input));
+    });
+  });
+
+  form.addEventListener("submit", event => {
+    fields.forEach(validate);
+
+    const invalidField = fields.find(input => !input.validity.valid);
+    if (invalidField) {
+      event.preventDefault();
+      invalidField.reportValidity();
+      invalidField.focus();
+    }
+  });
+})();
+</script>
 </html>

@@ -481,8 +481,22 @@ body::after {
     </div>
 
     <div class="mb-3">
-      <input type="text" id="searchInput" class="form-control search-bar" placeholder="Search purchases...">
-    </div>
+  <label for="quantity-{{ purchase.pk }}" class="form-label">Quantity</label>
+  <input
+    id="quantity-{{ purchase.pk }}"
+    type="number"
+    name="quantity"
+    value="{{ purchase.quantity }}"
+    class="form-control"
+    min="1"
+    step="1"
+    inputmode="numeric"
+    required
+  >
+  <div class="form-text">
+    Enter a whole number greater than zero.
+  </div>
+</div>
 
     <div class="table-responsive">
       <table class="table align-middle">
@@ -609,6 +623,25 @@ body::after {
         row.style.display = text.includes(filter) ? "" : "none";
       });
     });
+
+    def get_valid_quantity(raw_value):
+    try:
+        quantity = int(raw_value)
+    except (TypeError, ValueError):
+        return None
+
+    if quantity < 1:
+        return None
+
+    return quantity
+
+    quantity = get_valid_quantity(request.POST.get("quantity"))
+
+if quantity is None:
+    messages.error(request, "Quantity must be a whole number greater than zero.")
+    return redirect("purchase_list")
+
+purchase.quantity = quantity
   </script>
 </body>
 </html>

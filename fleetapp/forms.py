@@ -1,5 +1,31 @@
 from django import forms
 from .models import InspectionRequest,Vehicle
+from django.contrib.auth.forms import AuthenticationForm
+from .models import OtherExpenseRecord
+
+class FleetLoginForm(AuthenticationForm):
+    username = forms.EmailField(
+        label="Email",
+        widget=forms.EmailInput(attrs={
+            "id": "email",
+            "class": "form-control",
+            "placeholder": "Enter Email",
+            "autocomplete": "username",
+            "required": True,
+        }),
+    )
+
+    password = forms.CharField(
+        label="Password",
+        strip=False,
+        widget=forms.PasswordInput(attrs={
+            "id": "password",
+            "class": "form-control",
+            "placeholder": "Enter Password",
+            "autocomplete": "current-password",
+            "required": True,
+        }),
+    )
 
 class InspectionRequestForm(forms.ModelForm):
     class Meta:
@@ -31,3 +57,26 @@ class VehicleForm(forms.ModelForm):
             'reg_to': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'fitness_end': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
         }
+
+class OtherExpenseRecordForm(forms.ModelForm):
+    class Meta:
+        model = OtherExpenseRecord
+        fields = [
+    "exp_reference_no",
+    "exp_date_recorded",
+    "exp_vehicle_label",
+    "exp_vehicle_tag",
+    "exp_category_label",
+    "exp_description_title",
+    "exp_total_value",
+    "exp_odometer_reading",
+    "exp_bill_number",
+    "exp_bill_attachment",
+    "exp_driver_ref",
+]
+
+        def clean_exp_total_value(self):
+          amount = self.cleaned_data["exp_total_value"]
+          if amount <= 0:
+            raise forms.ValidationError("Expense amount must be greater than zero.")
+          return amount
