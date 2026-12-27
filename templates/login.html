@@ -339,41 +339,40 @@
           <div class="text-logo-sub">Fleet & Vehicle Management System</div>
         </div>
 
-        <form id="loginForm" method="post" action="{% url 'login' %}">
-    {% csrf_token %}
-    <input type="hidden" name="next" value="{{ next }}">
+<form id="loginForm" method="post" action="{% url 'login' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
 
-    {% if form.non_field_errors %}
-        <div class="error-msg">{{ form.non_field_errors }}</div>
-    {% endif %}
+  {% if form.non_field_errors %}
+    <div class="error-msg">{{ form.non_field_errors }}</div>
+  {% endif %}
 
-    <div class="mb-3 text-start">
-        <label for="email">Email</label>
-        {{ form.username }}
-                {{ form.username.errors }}
-    </div>
+  <div class="mb-3 text-start">
+    <label for="email">Email</label>
+    {{ form.username }}
+    {{ form.username.errors }}
+  </div>
 
-    <div class="mb-3 text-start">
-        <label for="password">Password</label>
-        {{ form.password }}
-        {{ form.password.errors }}
-    </div>
+  <div class="mb-3 text-start">
+    <label for="password">Password</label>
+    {{ form.password }}
+    {{ form.password.errors }}
+  </div>
 
-    <button type="submit" class="btn-login">Sign In</button>
-    {% if messages %}
+  <button type="submit" class="btn-login">Sign In</button>
+</form>
+
+{% if messages %}
   {% for message in messages %}
-    <div class="alert alert-warning" role="alert">
-      {{ message }}
-    </div>
+    <div class="alert alert-warning" role="alert">{{ message }}</div>
   {% endfor %}
 {% endif %}
 
-    <form method="post" action="{% url 'social:begin' 'google-oauth2' %}">
+<form method="post" action="{% url 'social:begin' 'google-oauth2' %}">
   {% csrf_token %}
   <button type="submit" class="btn btn-outline-danger btn-google w-100 mt-3">
     Sign in with Google
   </button>
-</form>
 </form>
       </div>
 
